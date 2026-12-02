@@ -1,5 +1,6 @@
 import 'package:collab_tasks/core/notifications/chat_notification_service.dart';
 import 'package:collab_tasks/core/paging/chats_paging_constants.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/core/utils/auth_utils.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_type.dart';
@@ -135,7 +136,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware, WidgetsBinding
               preferredSize: const Size.fromHeight(kToolbarHeight),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isCompact = constraints.maxWidth < 320;
+                  final isCompact = constraints.maxWidth < ResponsiveBreakpoints.compactActions;
 
                   return AppBar(
                     titleSpacing: 0,
@@ -174,10 +175,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware, WidgetsBinding
                   top: false,
                   child: MessageInputField(
                     onSendMessage: (text) {
-                      context.read<ChatBloc>().add(SendMessageEvent(widget.chatId, text));
+                      _chatBloc?.add(SendMessageEvent(widget.chatId, text));
                     },
                     onTypingChanged: (isTyping) {
-                      context.read<ChatBloc>().add(SendTypingEvent(widget.chatId, isTyping));
+                      _chatBloc?.add(SendTypingEvent(widget.chatId, isTyping));
                     },
                   ),
                 ),

@@ -79,12 +79,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final appBarWidth in [118.0, 80.0]) {
+    for (final appBarWidth in [118.0, 80.0, 319.0, 320.0, 321.0]) {
       await tester.pumpWidget(buildCompactAppBarTestableWidget(appBarWidth));
 
       expect(tester.takeException(), isNull);
-      expect(find.byIcon(Icons.tune), findsOneWidget);
-      expect(find.byIcon(Icons.search), findsNothing);
+      if (appBarWidth < 320) {
+        expect(find.byIcon(Icons.tune), findsOneWidget);
+        expect(find.byIcon(Icons.search), findsNothing);
+      } else {
+        expect(find.byIcon(Icons.search), findsOneWidget);
+        expect(find.byIcon(Icons.tune), findsNothing);
+      }
 
       if (appBarWidth == 118) {
         await tester.tap(find.byIcon(Icons.tune));

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collab_tasks/core/notifications/chat_notification_service.dart';
 import 'package:collab_tasks/core/paging/chats_paging_constants.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_type.dart';
 import 'package:collab_tasks/features/calls/ui/blocs/calls_bloc.dart';
@@ -114,49 +115,38 @@ class _GroupChatScreenState extends State<GroupChatScreen> with RouteAware {
           }
 
           return Scaffold(
-            appBar: AppBar(
-              titleSpacing: 0,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title),
-                  const SizedBox(height: 4),
-                  Text(
-                    localizations.group_chat_toolbarSabTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              actions: [
-                if (state is GroupChatSuccess) ...[
-                  IconButton(
-                    icon: const Icon(Icons.videocam),
-                    tooltip: localizations.group_chat_videoCallTitle,
-                    onPressed: () => _startGroupCall(context, state, CallType.video),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.phone),
-                    tooltip: localizations.group_chat_audioCallTitle,
-                    onPressed: () => _startGroupCall(context, state, CallType.audio),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.history),
-                    tooltip: localizations.callHistoryTitle,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CallHistoryScreen(
-                          title: localizations.callHistoryTitle,
-                          currentUserId: state.currentUserId,
-                          groupId: widget.groupId,
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < ResponsiveBreakpoints.compactActions;
+                  return AppBar(
+                    titleSpacing: 0,
+                    title: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 4),
+                        Text(
+                          localizations.group_chat_toolbarSabTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                      ),
+                      ],
                     ),
-                  ),
-                ],
-              ],
+                    actions: state is GroupChatSuccess
+                        ? _buildGroupChatAppBarActions(
+                            context,
+                            state,
+                            localizations,
+                            isCompact: isCompact,
+                          )
+                        : const [],
+                  );
+                },
+              ),
             ),
             body: Column(
               children: [
@@ -224,6 +214,72 @@ class _GroupChatScreenState extends State<GroupChatScreen> with RouteAware {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(error.toString())));
     }
+  }
+
+  List<Widget> _buildGroupChatAppBarActions(
+    BuildContext context,
+    GroupChatSuccess state,
+    AppLocalizations localizations, {
+    required bool isCompact,
+  }) {
+    final actions = <({String label, IconData icon, VoidCallback onPressed})>[
+      (
+        label: localizations.group_chat_videoCallTitle,
+        icon: Icons.videocam,
+        onPressed: () => _startGroupCall(context, state, CallType.video),
+      ),
+      (
+        label: localizations.group_chat_audioCallTitle,
+        icon: Icons.phone,
+        onPressed: () => _startGroupCall(context, state, CallType.audio),
+      ),
+      (
+        label: localizations.callHistoryTitle,
+        icon: Icons.history,
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CallHistoryScreen(
+              title: localizations.callHistoryTitle,
+              currentUserId: state.currentUserId,
+              groupId: widget.groupId,
+            ),
+          ),
+        ),
+      ),
+    ];
+
+    if (isCompact) {
+      return [
+        PopupMenuButton<int>(
+          icon: const Icon(Icons.more_vert),
+          itemBuilder: (context) => [
+            for (var index = 0; index < actions.length; index++)
+              PopupMenuItem<int>(
+                value: index,
+                child: Row(
+                  children: [
+                    Icon(actions[index].icon),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        actions[index].label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          onSelected: (index) => actions[index].onPressed(),
+        ),
+      ];
+    }
+
+    return [
+      for (final action in actions)
+        IconButton(icon: Icon(action.icon), tooltip: action.label, onPressed: action.onPressed),
+    ];
   }
 
   Widget _buildBody(BuildContext context, GroupChatState state) {

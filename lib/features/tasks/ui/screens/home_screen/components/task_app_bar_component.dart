@@ -1,6 +1,7 @@
 import 'package:collab_tasks/core/enums/task_filter_type.dart';
 import 'package:collab_tasks/core/enums/task_sort_direction.dart';
 import 'package:collab_tasks/core/enums/task_sort_type.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/features/tasks/ui/blocs/task_bloc/task_bloc.dart';
 import 'package:collab_tasks/features/tasks/ui/blocs/task_bloc/task_event.dart';
 import 'package:collab_tasks/features/tasks/ui/blocs/task_bloc/task_state.dart';
@@ -44,7 +45,7 @@ class _TasksAppBarState extends State<TasksAppBar> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < kMinInteractiveDimension * 3 + 8;
+        final isCompact = constraints.maxWidth < ResponsiveBreakpoints.compactActions;
         final title = _isSearching
             ? TextField(
                 controller: _searchController,

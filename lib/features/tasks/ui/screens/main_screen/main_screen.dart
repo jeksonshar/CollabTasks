@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_layout_builder.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/settings/ui/screens/settings_screen/settings_screen.dart';
 import 'package:collab_tasks/features/tasks/data/widgets/task_widget_bridge.dart';
@@ -72,27 +74,65 @@ class _MainScreenState extends State<MainScreen> with L10nMixin {
                 _selectedIndex = 0;
               });
             },
-            child: Scaffold(
-              body: _screens[_selectedIndex],
-              bottomNavigationBar: BottomNavigationBar(
-                currentIndex: _selectedIndex,
-                onTap: _onItemTapped,
-                elevation: 12,
-                backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-                selectedItemColor: Colors.indigo,
-                // unselectedItemColor: Colors.blue.shade200,
-                items: [
-                  BottomNavigationBarItem(icon: const Icon(Icons.home), label: localization.home),
-                  BottomNavigationBarItem(
-                    icon: const Icon(Icons.group),
-                    label: localization.groups,
+            child: ResponsiveLayoutBuilder(
+              breakpoint: ResponsiveBreakpoints.navigationRail,
+              builder: (context, constraints, isWide) {
+                return Scaffold(
+                  body: Row(
+                    children: [
+                      if (isWide)
+                        NavigationRail(
+                          selectedIndex: _selectedIndex,
+                          onDestinationSelected: _onItemTapped,
+                          labelType: NavigationRailLabelType.all,
+                          destinations: [
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.home_outlined),
+                              selectedIcon: const Icon(Icons.home),
+                              label: Text(localization.home),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.group_outlined),
+                              selectedIcon: const Icon(Icons.group),
+                              label: Text(localization.groups),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.settings_outlined),
+                              selectedIcon: const Icon(Icons.settings),
+                              label: Text(localization.settings),
+                            ),
+                          ],
+                        )
+                      else
+                        const SizedBox.shrink(),
+                      Expanded(child: _screens[_selectedIndex]),
+                    ],
                   ),
-                  BottomNavigationBarItem(
-                    icon: const Icon(Icons.settings),
-                    label: localization.settings,
-                  ),
-                ],
-              ),
+                  bottomNavigationBar: isWide
+                      ? null
+                      : BottomNavigationBar(
+                          currentIndex: _selectedIndex,
+                          onTap: _onItemTapped,
+                          elevation: 12,
+                          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+                          selectedItemColor: Colors.indigo,
+                          items: [
+                            BottomNavigationBarItem(
+                              icon: const Icon(Icons.home),
+                              label: localization.home,
+                            ),
+                            BottomNavigationBarItem(
+                              icon: const Icon(Icons.group),
+                              label: localization.groups,
+                            ),
+                            BottomNavigationBarItem(
+                              icon: const Icon(Icons.settings),
+                              label: localization.settings,
+                            ),
+                          ],
+                        ),
+                );
+              },
             ),
           ),
         ),

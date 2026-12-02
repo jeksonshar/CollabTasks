@@ -111,5 +111,19 @@ void main() {
     }
     expect(find.byIcon(Icons.more_vert), findsNothing);
     expect(tester.takeException(), isNull);
+
+    final input = find.byType(TextField);
+    await tester.enterText(input, 'draft across resize');
+    tester.view.physicalSize = const Size(319, 800);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.more_vert), findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, 'draft across resize');
+
+    tester.view.physicalSize = const Size(320, 800);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+    expect(find.byIcon(Icons.videocam), findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, 'draft across resize');
+    expect(tester.takeException(), isNull);
   });
 }

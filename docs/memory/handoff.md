@@ -1,36 +1,27 @@
 # Workflow Handoff
 
-- **Status:** Plan 0015 is complete. The user reports focused home/chat widget tests pass and direct/group PiP call
-  termination works without rendering exceptions on physical Android 11, 14, and 17 devices and an Android 9 emulator.
-  The Android 14 chat subtitle overflow and remote participant PiP dismissal issue no longer reproduce. The user also
-  verified that audio PiP entry works on Android 9–10. Flutter tests repeatedly stalled without output in the agent
-  runner, while the user ran them successfully in PowerShell; do not launch tests from the agent runner. Give the exact
-  test command and ask the user to run it when verification is needed.
-  Plan 0014 is complete: direct/group heartbeats and leave/remote cleanup passed on physical Android 14 and 17.
-- **Active plan:** None.
-- **Last completed step:** Plan 0015 Steps 1–9 use Android's built-in expand control, synchronize native microphone
-  icons with Bloc state, close PiP after call termination, render content-only PiP surfaces, and preconfigure Android
-  audio PiP. Audio auto-enters on Android 12+ and uses `onUserLeaveHint` on Android 8–11, with the Flutter lifecycle
-  method as fallback. `:app:compileDebugKotlin` passed on 2026-11-26, including Android resource processing and Flutter
-  build compilation. Both focused Flutter PiP tests passed before the AppBar change; the user reports the new
-  `home_tasks_screen_test.dart` regression test passes. The user reports native PiP labels/actions and call exit on
-  Android 14 and 17, and overflow-free direct/group PiP dismissal on Android 11. Step 7 removes API 33-only
-  `PictureInPictureParams` getters from the Android 8–12 path after an Android 11 crash report. Step 8 covers the task
-  AppBar/status row and compact ChatScreen actions/status subtitle. The user reports focused tests pass and PiP
-  termination works on Android 9, 11, 14, and 17, including remote PiP closure on Android 14. Audio PiP entry on
-  Android 9–10 is verified. Plan 0015 is complete.
-- **Next action:** None. Plan 0015 is complete. Plan 0014 is also complete; direct/group heartbeat timestamps advanced
-  every 15 seconds for over one minute with no errors, and leave/remote cleanup passed. Preserve the user's `10:16`
-  aspect ratio, `800x1080` content size, and widget label layout.
-- **Changed or uncommitted files for plan 0015:** `MainActivity.kt`,
-  `lib/features/tasks/ui/screens/home_screen/components/task_app_bar_component.dart`,
-  `lib/features/tasks/ui/screens/home_screen/components/task_list_tile.dart`,
-  `lib/features/chats/ui/screens/chat_screen.dart`, `test/ui/screens/home_tasks_screen_test.dart`,
-  `test/features/chats/ui/chat_screen_test.dart`, `docs/features/calls.md`, the active plan, and this handoff. The
-  user's `minSdk = 28` setting is preserved.
-- **Known limitations:** Android shows custom PiP actions after the user taps the PiP window; Flutter-rendered controls
-  are not interactive in PiP on Android or iOS. Force-stop cleanup and iOS background media remain unverified.
-  Plan 0014 is complete; its 15-second heartbeat and 30-second stale threshold remain unchanged.
-- **Previous checkpoints:** Heartbeat correction is tracked in [
-  `docs/plans/0014-call-background-retention.md`](../plans/0014-call-background-retention.md). Original PiP integration
-  is tracked in [`docs/plans/0013-call-picture-in-picture.md`](../plans/0013-call-picture-in-picture.md).
+- **Status:** Plan 0016 Step 1 implementation and focused widget tests are complete; all five test files passed per
+  user report.
+  Plan 0015 is complete. The user reports
+  focused home/chat widget tests pass and direct/group PiP call termination works without rendering exceptions on
+  physical Android 11, 14, and 17 devices and an Android 9 emulator. The user also verified audio PiP entry on Android
+  9–10. These are PiP regression results, not adaptive-window, tablet, Fold, or multi-window verification. Plan 0014 is
+  complete; direct/group heartbeat and leave/remote cleanup passed on physical Android 14 and 17.
+- **Active plan:** [Plan 0016 — Adaptive UI for Android Tier 3 and Resizable Windows](../plans/0016-adaptive-ui.md)
+- **Last completed step:** Step 1 source changes and focused widget tests; all five test files passed per user report.
+- **User-reported test results:** `responsive_layout_builder_test.dart`, `home_tasks_screen_test.dart`,
+  `group_chat_screen_test.dart`, `chat_screen_test.dart`, and `main_screen_adaptive_test.dart` passed in PowerShell.
+  The fixes for the first-run failures were confirmed by the user's rerun. No manual device/window checks are implied.
+- **Next action:** Wait for the user's separate approval before Step 2. Manual device/window verification remains
+  outstanding and must be reported separately from widget tests.
+- **Changed or uncommitted files for Plan 0016:** the Step 1 source and test paths listed in the plan,
+  `docs/plans/0016-adaptive-ui.md`, and `docs/memory/handoff.md`.
+- **Known limitations:** Flutter tests repeatedly stalled without output in the agent runner. Do not launch Flutter
+  tests there; provide exact test paths/commands and have the user run them in PowerShell. The active Pixel 10 Pro Fold
+  AVD's required folded/unfolded configuration must be verified. Pixel Tablet is an emulator, not physical tablet
+  verification. No physical Fold, Tri-fold, iPad, trackpad, or stylus is available in the recorded inventory. Preserve
+  Plan 0015 PiP behavior and the user's `10:16` aspect ratio and `800x1080` content size.
+- **Previous
+  checkpoints:** [Plan 0015 — Android PiP Actions and Call Dismissal](../plans/0015-android-pip-actions-and-dismissal.md);
+  [Plan 0014 — Call Background Retention](../plans/0014-call-background-retention.md);
+  [Plan 0013 — Call Picture in Picture](../plans/0013-call-picture-in-picture.md).
