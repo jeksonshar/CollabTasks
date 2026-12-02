@@ -1,7 +1,7 @@
 # Plan: Adaptive UI for Android Tier 3 and Resizable Windows
 
 - **ID:** 0016
-- **Status:** In Progress — Step 3 implementation written; user-run verification pending
+- **Status:** In Progress — Steps 1–4 complete; Step 5 awaits separate user approval
 - **Created:** 2026-12-01
 - **Goal:** Adapt CollabTasks critical user flows to available window constraints, meet the applicable Android Tier 3
   baseline, and remain functional in resizable iPadOS windows while preserving user state.
@@ -204,6 +204,11 @@ height.
 
 ### Step 4 — Handle display features and call resource lifecycle
 
+**Implementation status:** Complete. Call layouts consume framework-reported display-feature bounds, and focus-loss
+events yield and restore video capture while retaining the microphone choice. The user reports all three focused
+Flutter test commands below passed in PowerShell. The agent did not run Flutter tests or builds. No device/window
+verification is implied.
+
 **Source files**
 
 - `lib/core/ui/responsive/display_feature_layout.dart` — new helper for framework-reported display-feature bounds; no
@@ -294,11 +299,14 @@ unavailability with existing call state and RTC service.
 
 ## Recovery checkpoint
 
-- **Last completed step:** Step 2 source changes and focused tests; all five test files passed per user report.
-- **Next action:** Wait for the user's separate approval before starting Step 3. Manual device/window verification
-  remains outstanding and separate from widget tests.
-- **Changed or uncommitted files:** the source and test paths for completed Step 1 and current Step 2 listed above,
-  this plan, and `docs/memory/handoff.md`.
+- **Last completed step:** Step 4 display-feature and call resource-lifecycle changes; all three focused Flutter test
+  files passed per user report.
+- **Current step:** Step 4 is complete by its implementation and focused-test criteria. Manual device/window
+  verification remains outstanding and separate from widget tests.
+- **Next action:** Wait for the user's separate approval before starting Step 5. Step 5 documentation and verification
+  records remain unstarted.
+- **Changed or uncommitted files:** source and test paths for Steps 1–4 listed above, this plan, and
+  `docs/memory/handoff.md`.
 - **PowerShell test commands:**
 - Step 1 (passed per user report):
     - `flutter test test/core/ui/responsive/responsive_layout_builder_test.dart`
@@ -312,8 +320,18 @@ unavailability with existing call state and RTC service.
     - `flutter test test/features/calls/ui/call_history_screen_test.dart`
     - `flutter test test/features/working_groups/ui/adaptive_group_screens_test.dart`
     - `flutter test test/features/settings/ui/adaptive_settings_screen_test.dart`
+- Step 3 (passed per user report):
+    - `flutter test test/features/auth/ui/auth_screen_adaptive_test.dart`
+    - `flutter test test/features/tasks/ui/task_dialog_adaptive_test.dart`
+    - `flutter test test/features/working_groups/ui/group_dialogs_adaptive_test.dart`
+    - `flutter test test/features/chats/ui/chat_screen_test.dart`
+    - `flutter test test/features/chats/ui/group_chat_screen_test.dart`
+- Step 4 (passed per user report):
+    - `flutter test test/core/ui/responsive/display_feature_layout_test.dart`
+    - `flutter test test/features/calls/ui/video_and_group_call_screens_test.dart`
+    - `flutter test test/features/calls/ui/calls_bloc_test.dart`
 - **User-reported test results:** all five Step 1 widget test files passed: `responsive_layout_builder_test.dart`,
   `home_tasks_screen_test.dart`, `group_chat_screen_test.dart`, `chat_screen_test.dart`, and
   `main_screen_adaptive_test.dart`. The fixes for the first-run failures were thereby confirmed by the user's rerun.
-- **Known failures or blockers:** Flutter tests have stalled in the agent runner; user runs them in PowerShell. Fold AVD
-  posture support and all unlisted physical form factors remain unverified.
+- **Known failures or blockers:** Flutter tests have stalled in the agent runner; the user runs them in PowerShell.
+  Fold AVD posture support and all unlisted physical form factors remain unverified.

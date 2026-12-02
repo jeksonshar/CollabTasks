@@ -904,11 +904,13 @@ void main() {
     );
 
     blocTest<CallsBloc, CallsState>(
-      'AppLifecycleChanged pauses and resumes camera on active video call',
+      'AppLifecycleChanged yields camera on focus loss and restores it without changing mic choice',
       build: buildBloc,
+      setUp: () => fakeRtcService.setMicrophoneMuted(true),
       seed: () => CallsState(
         status: CallsStatus.active,
         isCameraEnabled: true,
+        isMicrophoneMuted: true,
         activeCall: Call(
           id: 'call-lifecycle-test',
           callerId: 'user-1',
@@ -919,19 +921,27 @@ void main() {
           createdAt: DateTime.now(),
         ),
       ),
-      act: (bloc) {
-        bloc
-          ..add(const AppLifecycleChanged(AppLifecycleState.paused))
-          ..add(const AppLifecycleChanged(AppLifecycleState.resumed));
+      act: (bloc) async {
+        bloc.add(const AppLifecycleChanged(AppLifecycleState.inactive));
+        await bloc.stream.firstWhere((state) => !state.isCameraEnabled);
+        bloc.add(const AppLifecycleChanged(AppLifecycleState.resumed));
       },
       expect: () => [
-        isA<CallsState>().having((s) => s.isCameraEnabled, 'isCameraEnabled', isFalse),
-        isA<CallsState>().having((s) => s.isCameraEnabled, 'isCameraEnabled', isTrue),
+        isA<CallsState>()
+            .having((s) => s.status, 'status', CallsStatus.active)
+            .having((s) => s.isCameraEnabled, 'isCameraEnabled', isFalse)
+            .having((s) => s.isCameraManuallyDisabled, 'isCameraManuallyDisabled', isFalse)
+            .having((s) => s.isMicrophoneMuted, 'isMicrophoneMuted', isTrue),
+        isA<CallsState>()
+            .having((s) => s.status, 'status', CallsStatus.active)
+            .having((s) => s.isCameraEnabled, 'isCameraEnabled', isTrue)
+            .having((s) => s.isMicrophoneMuted, 'isMicrophoneMuted', isTrue),
       ],
+      verify: (_) => expect(fakeRtcService.isMicrophoneMuted, isTrue),
     );
 
     blocTest<CallsBloc, CallsState>(
-      'detached lifecycle keeps a direct video call active',
+      'detached lifecycle keeps a direct video call active without an extra RTC leave',
       build: buildBloc,
       seed: () => CallsState(
         status: CallsStatus.active,
@@ -954,12 +964,14 @@ void main() {
         expect(bloc.state.activeCall?.id, 'call-detached-direct');
         expect(bloc.state.isCameraEnabled, isTrue);
         expect(bloc.state.isMicrophoneMuted, isTrue);
-        expect(fakeRtcService.leaveCallCount, 0);
+        // blocTest closes the bloc before verify, and close performs one RTC
+        // cleanup. A second leave would mean detached itself ended the call.
+        expect(fakeRtcService.leaveCallCount, 1);
       },
     );
 
     blocTest<CallsBloc, CallsState>(
-      'detached lifecycle keeps a group audio call active',
+      'detached lifecycle keeps a group audio call active without an extra RTC leave',
       build: buildBloc,
       seed: () => CallsState(
         status: CallsStatus.active,
@@ -982,7 +994,9 @@ void main() {
         expect(bloc.state.activeCall?.id, 'call-detached-group');
         expect(bloc.state.activeCall?.isGroup, isTrue);
         expect(bloc.state.isMicrophoneMuted, isFalse);
-        expect(fakeRtcService.leaveCallCount, 0);
+        // blocTest closes the bloc before verify, and close performs one RTC
+        // cleanup. A second leave would mean detached itself ended the call.
+        expect(fakeRtcService.leaveCallCount, 1);
       },
     );
 

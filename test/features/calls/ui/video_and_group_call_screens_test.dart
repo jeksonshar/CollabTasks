@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType, Rect;
+
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/data/repositories/in_memory_call_repository.dart';
 import 'package:collab_tasks/features/calls/data/rtc/fake_rtc_service.dart';
@@ -331,6 +333,11 @@ void main() {
   });
 
   testWidgets('VideoCallScreen renders local pip and controls', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 380);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final activeCall = Call(
       id: 'call-video-1',
       callerId: 'user-caller',
@@ -375,6 +382,24 @@ void main() {
     expect(find.byTooltip('Mute'), findsOneWidget);
     expect(find.byTooltip('Enable Camera'), findsOneWidget);
     expect(find.byTooltip('Switch Camera'), findsOneWidget);
+    for (final action in [
+      find.byTooltip('Mute'),
+      find.byTooltip('Enable Camera'),
+      find.byTooltip('Switch Camera'),
+      find.byType(FloatingActionButton),
+    ]) {
+      final rect = tester.getRect(action);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(360));
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(380));
+    }
+
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pump();
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(find.byTooltip('Enable Camera'), findsOneWidget);
+    expect(find.byTooltip('Switch Camera'), findsOneWidget);
 
     // Tap mute toggle — runAsync avoids FakeAsync deadlock on bloc.stream.first
     await tester.runAsync(() async {
@@ -386,6 +411,11 @@ void main() {
   });
 
   testWidgets('GroupCallScreen renders participants and controls', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final activeCall = Call(
       id: 'group-1',
       callerId: 'user-host',
@@ -417,6 +447,7 @@ void main() {
         currentUserId: 'user-me',
         activeCall: activeCall,
         rtcConnectionState: RtcConnectionState.connected,
+        isCameraEnabled: false,
       ),
     );
 
@@ -438,6 +469,86 @@ void main() {
     expect(find.text('Team Standup'), findsOneWidget);
     expect(find.byIcon(Icons.person_add_alt_1), findsOneWidget);
     expect(find.text('Leave'), findsOneWidget);
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(find.byTooltip('Enable Camera'), findsOneWidget);
+    expect(find.byTooltip('Switch Camera'), findsOneWidget);
+    final leaveRect = tester.getRect(find.text('Leave'));
+    expect(leaveRect.left, greaterThanOrEqualTo(0));
+    expect(leaveRect.right, lessThanOrEqualTo(360));
+    expect(leaveRect.bottom, lessThanOrEqualTo(400));
+
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pump();
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(find.byTooltip('Enable Camera'), findsOneWidget);
+    expect(find.byTooltip('Switch Camera'), findsOneWidget);
+    expect(find.text('Leave'), findsOneWidget);
+  });
+
+  testWidgets('VideoCallScreen places controls outside a reported hinge', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final activeCall = Call(
+      id: 'call-video-hinge',
+      callerId: 'user-caller',
+      callerName: 'Alice',
+      calleeIds: const ['user-me'],
+      type: CallType.video,
+      status: CallStatus.active,
+      createdAt: DateTime.now(),
+    );
+    callsBloc.emitState(
+      CallsState(
+        status: CallsStatus.active,
+        currentUserId: 'user-me',
+        activeCall: activeCall,
+        rtcConnectionState: RtcConnectionState.connected,
+        isCameraEnabled: false,
+      ),
+    );
+
+    const hingeBounds = Rect.fromLTWH(390, 0, 20, 600);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(800, 600),
+            displayFeatures: [
+              DisplayFeature(
+                bounds: hingeBounds,
+                type: DisplayFeatureType.hinge,
+                state: DisplayFeatureState.postureHalfOpened,
+              ),
+            ],
+          ),
+          child: BlocProvider<CallsBloc>.value(
+            value: callsBloc,
+            child: const VideoCallScreen(
+              callId: 'call-video-hinge',
+              opponentName: 'Alice',
+              opponentId: 'user-caller',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    for (final action in [
+      find.byTooltip('Mute'),
+      find.byTooltip('Enable Camera'),
+      find.byTooltip('Switch Camera'),
+      find.byType(FloatingActionButton),
+    ]) {
+      final rect = tester.getRect(action);
+      expect(rect.right <= hingeBounds.left || rect.left >= hingeBounds.right, isTrue);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('GroupCallScreen identifies local participant through verified email/UID alias', (

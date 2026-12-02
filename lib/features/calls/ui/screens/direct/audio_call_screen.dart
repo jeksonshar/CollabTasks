@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/display_feature_layout.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/data/services/call_picture_in_picture_service.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_error_type.dart';
@@ -69,7 +70,10 @@ class _AudioCallScreenState extends State<AudioCallScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.inactive) return;
+    if (lifecycleState == AppLifecycleState.inactive) {
+      context.read<CallsBloc>().add(AppLifecycleChanged(lifecycleState));
+      return;
+    }
     if (lifecycleState == AppLifecycleState.resumed) {
       _pictureInPictureEntryRequested = false;
       _pictureInPictureEntry = null;
@@ -315,30 +319,38 @@ class _AudioCallScreenState extends State<AudioCallScreen> with WidgetsBindingOb
                               ],
                             );
 
-                      return Padding(
-                        // Reserve space for the bottom control bar and its safe area.
-                        padding: EdgeInsets.only(bottom: isLandscape ? 168 : 184),
-                        child: SafeArea(child: Center(child: callInfo)),
+                      return DisplayFeatureLayout.inSubScreen(
+                        context,
+                        anchorAlignment: Alignment.center,
+                        child: Padding(
+                          // Reserve space for the bottom control bar and its safe area.
+                          padding: EdgeInsets.only(bottom: isLandscape ? 168 : 184),
+                          child: SafeArea(child: Center(child: callInfo)),
+                        ),
                       );
                     },
                   ),
                 ),
                 // Bottom controls bar
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Colors.black87, Colors.transparent],
+                Positioned.fill(
+                  child: DisplayFeatureLayout.inSubScreen(
+                    context,
+                    anchorAlignment: Alignment.bottomCenter,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SafeArea(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Colors.black87, Colors.transparent],
+                            ),
+                          ),
+                          child: _buildControlsBar(context, state, localization),
                         ),
                       ),
-                      child: _buildControlsBar(context, state, localization),
                     ),
                   ),
                 ),

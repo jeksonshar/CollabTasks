@@ -522,14 +522,13 @@ class CallsBloc extends Bloc<CallsEvent, CallsState> {
     switch (event.lifecycleState) {
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
-        // Disable the camera when backgrounded, but only if the user had not
-        // already turned it off manually (avoid double-toggling Agora SDK).
+        // Yield video capture on focus loss/backgrounding, but preserve the
+        // user's camera and microphone choices for restoration.
         if (state.isCameraEnabled && state.activeCall?.type == CallType.video) {
-          await _rtcCoordinator.toggleCamera(false);
+          await _toggleCameraForLifecycle(false, emit);
           // Do NOT set isCameraManuallyDisabled here — this is a system pause,
           // not a user action. The flag remains as it was so resumed can restore
           // the camera if the user had not explicitly disabled it.
-          emit(state.copyWith(isCameraEnabled: false));
         }
         break;
       case AppLifecycleState.resumed:
@@ -539,8 +538,7 @@ class CallsBloc extends Bloc<CallsEvent, CallsState> {
         if (!state.isCameraEnabled &&
             !state.isCameraManuallyDisabled &&
             state.activeCall?.type == CallType.video) {
-          await _rtcCoordinator.toggleCamera(true);
-          emit(state.copyWith(isCameraEnabled: true));
+          await _toggleCameraForLifecycle(true, emit);
         }
         break;
       case AppLifecycleState.detached:
@@ -549,6 +547,24 @@ class CallsBloc extends Bloc<CallsEvent, CallsState> {
         break;
       case AppLifecycleState.hidden:
         break;
+    }
+  }
+
+  Future<void> _toggleCameraForLifecycle(bool enabled, Emitter<CallsState> emit) async {
+    try {
+      await _rtcCoordinator.toggleCamera(enabled);
+      emit(state.copyWith(isCameraEnabled: enabled));
+    } catch (error, stackTrace) {
+      debugPrint(
+        '[CallsBloc] Failed to ${enabled ? 'restore' : 'release'} camera: $error\n$stackTrace',
+      );
+      emit(
+        state.copyWith(
+          isCameraEnabled: enabled ? state.isCameraEnabled : false,
+          errorType: () => CallErrorType.rtcConnectionFailed,
+          errorMessage: () => error.toString(),
+        ),
+      );
     }
   }
 

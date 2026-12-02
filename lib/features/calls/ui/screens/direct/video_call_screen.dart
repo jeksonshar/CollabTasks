@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/display_feature_layout.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/data/services/call_picture_in_picture_service.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_error_type.dart';
@@ -56,7 +57,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.inactive) return;
+    if (lifecycleState == AppLifecycleState.inactive) {
+      context.read<CallsBloc>().add(AppLifecycleChanged(lifecycleState));
+      return;
+    }
     if (lifecycleState == AppLifecycleState.resumed) {
       _pictureInPictureEntryRequested = false;
       _pictureInPictureEntry = null;
@@ -301,69 +305,73 @@ class _VideoCallScreenState extends State<VideoCallScreen> with WidgetsBindingOb
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.black87, Colors.transparent],
+                  child: DisplayFeatureLayout.inSubScreen(
+                    context,
+                    anchorAlignment: Alignment.topLeft,
+                    child: SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.black87, Colors.transparent],
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      displayName,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    _buildStatusHeader(context, state, localization),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      _buildStatusHeader(context, state, localization),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton.filledTonal(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: state.isSpeakerEnabled
-                                      ? Colors.white54
-                                      : Colors.white24,
+                                IconButton.filledTonal(
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: state.isSpeakerEnabled
+                                        ? Colors.white54
+                                        : Colors.white24,
+                                  ),
+                                  icon: Icon(
+                                    state.isSpeakerEnabled ? Icons.volume_up : Icons.phone,
+                                    color: Colors.white,
+                                  ),
+                                  tooltip: localization.callActionSpeaker,
+                                  onPressed: () {
+                                    context.read<CallsBloc>().add(const ToggleSpeakerRequested());
+                                  },
                                 ),
-                                icon: Icon(
-                                  state.isSpeakerEnabled ? Icons.volume_up : Icons.phone,
-                                  color: Colors.white,
-                                ),
-                                tooltip: localization.callActionSpeaker,
-                                onPressed: () {
-                                  context.read<CallsBloc>().add(const ToggleSpeakerRequested());
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8, right: 16),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: SizedBox(
-                              width: 112,
-                              height: 160,
-                              child: _buildLocalPip(context, state, localUserId, localization),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8, right: 16),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: SizedBox(
+                                width: 112,
+                                height: 160,
+                                child: _buildLocalPip(context, state, localUserId, localization),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -399,21 +407,25 @@ class _VideoCallScreenState extends State<VideoCallScreen> with WidgetsBindingOb
                   ),
 
                 // 5. Bottom Control Bar
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: SafeArea(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [Colors.black87, Colors.transparent],
+                Positioned.fill(
+                  child: DisplayFeatureLayout.inSubScreen(
+                    context,
+                    anchorAlignment: Alignment.bottomCenter,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SafeArea(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [Colors.black87, Colors.transparent],
+                            ),
+                          ),
+                          child: _buildControlsBar(context, state, localization),
                         ),
                       ),
-                      child: _buildControlsBar(context, state, localization),
                     ),
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/display_feature_layout.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/data/services/call_picture_in_picture_service.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_error_type.dart';
@@ -57,7 +58,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.inactive) return;
+    if (lifecycleState == AppLifecycleState.inactive) {
+      context.read<CallsBloc>().add(AppLifecycleChanged(lifecycleState));
+      return;
+    }
     if (lifecycleState == AppLifecycleState.resumed) {
       _pictureInPictureEntryRequested = false;
       _pictureInPictureEntry = null;
@@ -101,8 +105,8 @@ class _GroupCallScreenState extends State<GroupCallScreen> with WidgetsBindingOb
     for (final mediaState in state.participantMediaStates) {
       if (mediaState.isLocal) {
         localParticipantId = mediaState.participantId;
-      } else if (remoteParticipantId == null) {
-        remoteParticipantId = mediaState.participantId;
+      } else {
+        remoteParticipantId ??= mediaState.participantId;
       }
     }
     for (final participant in state.activeCall?.participants ?? const <CallParticipant>[]) {
@@ -387,105 +391,109 @@ class _GroupCallScreenState extends State<GroupCallScreen> with WidgetsBindingOb
               _onLeaveCallPressed();
             }
           },
-          child: Scaffold(
-            backgroundColor: const Color(0xFF12121A),
-            appBar: AppBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              automaticallyImplyLeading: false,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.groupName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+          child: DisplayFeatureLayout.inSubScreen(
+            context,
+            anchorAlignment: Alignment.topLeft,
+            child: Scaffold(
+              backgroundColor: const Color(0xFF12121A),
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                automaticallyImplyLeading: false,
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.groupName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                    Row(
+                      children: [
+                        Text(
+                          state.rtcConnectionState == RtcConnectionState.connected
+                              ? _formatDuration(_elapsedSeconds)
+                              : _formatRtcConnectionState(state.rtcConnectionState, localization),
+                          style: TextStyle(
+                            color: state.rtcConnectionState == RtcConnectionState.connected
+                                ? Colors.greenAccent
+                                : Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.white12,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            localization.callParticipantsCount(participants.length),
+                            style: const TextStyle(color: Colors.white70, fontSize: 10),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
+                    tooltip: localization.callActionInvite,
+                    onPressed: () => _showInviteDialog(context, localization),
                   ),
-                  Row(
-                    children: [
-                      Text(
-                        state.rtcConnectionState == RtcConnectionState.connected
-                            ? _formatDuration(_elapsedSeconds)
-                            : _formatRtcConnectionState(state.rtcConnectionState, localization),
-                        style: TextStyle(
-                          color: state.rtcConnectionState == RtcConnectionState.connected
-                              ? Colors.greenAccent
-                              : Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white12,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          localization.callParticipantsCount(participants.length),
-                          style: const TextStyle(color: Colors.white70, fontSize: 10),
-                        ),
-                      ),
-                    ],
+                  IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      backgroundColor: state.isSpeakerEnabled ? Colors.white54 : Colors.white24,
+                    ),
+                    icon: Icon(
+                      state.isSpeakerEnabled ? Icons.volume_up : Icons.phone,
+                      color: Colors.white,
+                    ),
+                    tooltip: localization.callActionSpeaker,
+                    onPressed: () {
+                      context.read<CallsBloc>().add(const ToggleSpeakerRequested());
+                    },
                   ),
                 ],
               ),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
-                  tooltip: localization.callActionInvite,
-                  onPressed: () => _showInviteDialog(context, localization),
-                ),
-                IconButton.filledTonal(
-                  style: IconButton.styleFrom(
-                    backgroundColor: state.isSpeakerEnabled ? Colors.white54 : Colors.white24,
-                  ),
-                  icon: Icon(
-                    state.isSpeakerEnabled ? Icons.volume_up : Icons.phone,
-                    color: Colors.white,
-                  ),
-                  tooltip: localization.callActionSpeaker,
-                  onPressed: () {
-                    context.read<CallsBloc>().add(const ToggleSpeakerRequested());
-                  },
-                ),
-              ],
-            ),
-            body: Column(
-              children: [
-                // Reconnecting warning banner
-                if (state.rtcConnectionState == RtcConnectionState.reconnecting)
-                  Container(
-                    width: double.infinity,
-                    color: Colors.amber.shade900,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      localization.callStatusReconnecting,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+              body: Column(
+                children: [
+                  // Reconnecting warning banner
+                  if (state.rtcConnectionState == RtcConnectionState.reconnecting)
+                    Container(
+                      width: double.infinity,
+                      color: Colors.amber.shade900,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        localization.callStatusReconnecting,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ),
+
+                  // Participant Grid
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: _buildParticipantGrid(
+                        context,
+                        state,
+                        participants,
+                        localUserId,
+                        localization,
+                      ),
                     ),
                   ),
 
-                // Participant Grid
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: _buildParticipantGrid(
-                      context,
-                      state,
-                      participants,
-                      localUserId,
-                      localization,
-                    ),
-                  ),
-                ),
-
-                // Controls Bar
-                _buildControlsBar(context, state, isHost, localization),
-              ],
+                  // Controls Bar
+                  _buildControlsBar(context, state, isHost, localization),
+                ],
+              ),
             ),
           ),
         );
