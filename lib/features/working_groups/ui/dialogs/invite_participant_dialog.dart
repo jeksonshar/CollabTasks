@@ -29,6 +29,7 @@ class _InviteParticipantDialogState extends State<InviteParticipantDialog> {
     final localization = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(localization.invite_participant_dialog_title),
+      scrollable: true,
       content: Form(
         key: _formKey,
         child: TextFormField(

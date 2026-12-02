@@ -37,18 +37,14 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
   }
 
   Future<void> _pickAvatar() async {
-    final List<PlatformFile> files = await FilePicker.pickFiles(
-      type: FileType.image,
-    );
+    final List<PlatformFile> files = await FilePicker.pickFiles(type: FileType.image);
 
     if (files.isEmpty) return;
 
     final file = files.first;
     final bytes = await file.readAsBytes();
 
-    final extension = file.name.contains('.')
-        ? file.name.split('.').last.toLowerCase()
-        : '';
+    final extension = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : '';
 
     final mime = switch (extension) {
       'jpg' || 'jpeg' => 'image/jpeg',
@@ -69,39 +65,38 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
     final localization = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(localization.edit_group_dialog_title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundImage: switch (widget.group.copyWith(avatarUrl: _avatarUrl).avatarSource) {
-                NetworkAvatar(:final url) => NetworkImage(url),
-                MemoryAvatar(:final bytes) => MemoryImage(bytes),
-                DefaultAvatar() => null,
-              },
-              child: _avatarUrl == null ? const Icon(Icons.groups, size: 36) : null,
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundImage: switch (widget.group.copyWith(avatarUrl: _avatarUrl).avatarSource) {
+              NetworkAvatar(:final url) => NetworkImage(url),
+              MemoryAvatar(:final bytes) => MemoryImage(bytes),
+              DefaultAvatar() => null,
+            },
+            child: _avatarUrl == null ? const Icon(Icons.groups, size: 36) : null,
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: _pickAvatar,
+            icon: const Icon(Icons.image),
+            label: Text(localization.edit_group_dialog_changeAvatarBtn),
+          ),
+          TextField(
+            controller: _titleController,
+            decoration: InputDecoration(labelText: localization.edit_group_dialog_textFieldName),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _descriptionController,
+            decoration: InputDecoration(
+              labelText: localization.edit_group_dialog_textFieldDesctiption,
             ),
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: _pickAvatar,
-              icon: const Icon(Icons.image),
-              label: Text(localization.edit_group_dialog_changeAvatarBtn),
-            ),
-            TextField(
-              controller: _titleController,
-              decoration: InputDecoration(labelText: localization.edit_group_dialog_textFieldName),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _descriptionController,
-              decoration: InputDecoration(
-                labelText: localization.edit_group_dialog_textFieldDesctiption,
-              ),
-              maxLines: 3,
-            ),
-          ],
-        ),
+            maxLines: 3,
+          ),
+        ],
       ),
       actions: [
         TextButton(

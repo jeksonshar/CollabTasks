@@ -92,6 +92,7 @@ class _MessageInputFieldState extends State<MessageInputField> {
           Expanded(
             child: TextField(
               controller: _controller,
+              textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 hintText: localization.direct_chat_hintTextInputMessage,

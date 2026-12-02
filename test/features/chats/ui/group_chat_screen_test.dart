@@ -44,6 +44,7 @@ void main() {
     tester.view.physicalSize = const Size(319, 800);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
 
     whenListen(
       groupChatBloc,
@@ -91,6 +92,12 @@ void main() {
     expect(find.byTooltip(localization.group_chat_audioCallTitle), findsOneWidget);
     expect(find.byTooltip(localization.callHistoryTitle), findsOneWidget);
     expect(tester.widget<TextField>(input).controller!.text, 'group draft');
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, 'group draft');
+    expect(tester.binding.focusManager.primaryFocus?.hasFocus, isTrue);
+    expect(tester.getRect(find.byIcon(Icons.send)).bottom, lessThanOrEqualTo(520));
     expect(tester.takeException(), isNull);
   });
 }

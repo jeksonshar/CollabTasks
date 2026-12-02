@@ -69,6 +69,11 @@ class _TaskFormatterEditorSectionState extends State<TaskFormatterEditorSection>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final availableHeight = media.size.height - media.viewInsets.vertical;
+    final editorMaxHeight = (availableHeight * 0.35).clamp(0.0, 200.0).toDouble();
+    final editorMinHeight = editorMaxHeight < 100 ? editorMaxHeight : 100.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -181,7 +186,7 @@ class _TaskFormatterEditorSectionState extends State<TaskFormatterEditorSection>
 
         /// 🔹 Editor with min and max height, scrollable
         ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 100, maxHeight: 200),
+          constraints: BoxConstraints(minHeight: editorMinHeight, maxHeight: editorMaxHeight),
           child: Scrollbar(
             controller: widget.scrollController,
             thumbVisibility: true, // show not only on scroll, but always

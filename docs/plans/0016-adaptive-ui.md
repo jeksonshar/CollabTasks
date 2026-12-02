@@ -1,7 +1,7 @@
 # Plan: Adaptive UI for Android Tier 3 and Resizable Windows
 
 - **ID:** 0016
-- **Status:** In Progress — Step 1 implementation written; user-run verification pending
+- **Status:** In Progress — Step 3 implementation written; user-run verification pending
 - **Created:** 2026-12-01
 - **Goal:** Adapt CollabTasks critical user flows to available window constraints, meet the applicable Android Tier 3
   baseline, and remain functional in resizable iPadOS windows while preserving user state.
@@ -175,6 +175,10 @@ content readable.
 - Add `test/features/settings/ui/adaptive_settings_screen_test.dart` for settings/profile column bounds and scrolling.
 
 ### Step 3 — Adapt forms/dialogs to keyboard and short windows
+
+**Implementation status:** Complete. The user reports that all five focused Flutter test files listed below passed in
+PowerShell. Flutter tests were not run by the agent. These widget tests do not imply manual device/window
+verification.
 
 **Source files**
 

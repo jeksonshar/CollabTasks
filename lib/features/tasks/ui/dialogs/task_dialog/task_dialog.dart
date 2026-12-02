@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:collab_tasks/core/task_priority/task_priority_utils.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/tasks/domain/models/task_attachment.dart';
 import 'package:collab_tasks/features/tasks/domain/models/task_draft.dart';
@@ -182,62 +183,71 @@ class _TaskDialogState extends State<TaskDialog> with L10nMixin {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final isEdit = widget.initialDeltaJson != null;
-    final dialogWidth = (media.size.width - 32).clamp(343.0, 700.0);
+    final availableWidth = (media.size.width - 32)
+        .clamp(0.0, ResponsiveBreakpoints.readableContentMaxWidth)
+        .toDouble();
+    final minDialogWidth = availableWidth < 280 ? availableWidth : 280.0;
+    final availableHeight = (media.size.height - media.viewInsets.vertical - 48)
+        .clamp(0.0, media.size.height)
+        .toDouble();
+    final preferredMaxHeight = media.size.height * 0.9;
+    final dialogMaxHeight = availableHeight < preferredMaxHeight
+        ? availableHeight
+        : preferredMaxHeight;
 
     return BlocProvider<ConfirmationDialogBloc>(
       create: (_) => getIt<ConfirmationDialogBloc>(),
       child: AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        scrollable: true,
         constraints: BoxConstraints(
-          minWidth: dialogWidth,
-          maxWidth: dialogWidth,
-          maxHeight: media.size.height * 0.9,
+          minWidth: minDialogWidth,
+          maxWidth: availableWidth,
+          maxHeight: dialogMaxHeight,
         ),
         title: Text(isEdit ? localization.editTaskTitle : localization.addTaskTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ...existing code...
-              TaskTitleSection(controller: _titleController),
-              const SizedBox(height: 8),
-              TaskFormatterEditorSection(
-                editorKey: _editorKey,
-                controller: _controller,
-                focusNode: _focusNode,
-                scrollController: _editorScrollController,
-                formattingTitle: localization.formattingTitle,
-                editorPlaceholder: localization.editorPlaceholder,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ...existing code...
+            TaskTitleSection(controller: _titleController),
+            const SizedBox(height: 8),
+            TaskFormatterEditorSection(
+              editorKey: _editorKey,
+              controller: _controller,
+              focusNode: _focusNode,
+              scrollController: _editorScrollController,
+              formattingTitle: localization.formattingTitle,
+              editorPlaceholder: localization.editorPlaceholder,
+            ),
+            const SizedBox(height: 4),
+            TaskDeadlineSection(initialDeadline: _deadline, onChanged: _onDeadlineChanged),
+            if (isEdit) ...[
+              TaskCompletedSection(
+                title: localization.completedTaskTitle,
+                isCompleted: _isCompleted,
+                onChanged: onIsTaskCompleteChanged,
               ),
-              const SizedBox(height: 4),
-              TaskDeadlineSection(initialDeadline: _deadline, onChanged: _onDeadlineChanged),
-              if (isEdit) ...[
-                TaskCompletedSection(
-                  title: localization.completedTaskTitle,
-                  isCompleted: _isCompleted,
-                  onChanged: onIsTaskCompleteChanged,
-                ),
-              ],
-              const SizedBox(height: 2),
-              TaskSubtasksSection(
-                subtasks: _subtasks,
-                onChanged: _onSubtasksChanged,
-                canToggleCompletion: isEdit,
-              ),
-              const SizedBox(height: 2),
-              TaskPrioritySection(
-                title: localization.priorityTitle,
-                priority: TaskPriority.fromValue(_priority),
-                onChanged: _onPriorityChanged,
-              ),
-              TaskAttachmentsSection(
-                initialAttachments: widget.initialAttachments,
-                onChanged: _onAttachmentsChanged,
-              ),
-              // ...existing code...
             ],
-          ),
+            const SizedBox(height: 2),
+            TaskSubtasksSection(
+              subtasks: _subtasks,
+              onChanged: _onSubtasksChanged,
+              canToggleCompletion: isEdit,
+            ),
+            const SizedBox(height: 2),
+            TaskPrioritySection(
+              title: localization.priorityTitle,
+              priority: TaskPriority.fromValue(_priority),
+              onChanged: _onPriorityChanged,
+            ),
+            TaskAttachmentsSection(
+              initialAttachments: widget.initialAttachments,
+              onChanged: _onAttachmentsChanged,
+            ),
+            // ...existing code...
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(localization.cancel)),

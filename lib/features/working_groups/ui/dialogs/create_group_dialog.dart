@@ -36,6 +36,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     final localization = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(localization.create_group_dialog_title),
+      scrollable: true,
       content: Form(
         key: _formKey,
         child: Column(

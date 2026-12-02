@@ -100,6 +100,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
 
     const state = ChatLoaded(
       messages: [],
@@ -175,6 +176,12 @@ void main() {
     expect(find.byIcon(Icons.more_vert), findsNothing);
     expect(find.byIcon(Icons.videocam), findsOneWidget);
     expect(tester.widget<TextField>(input).controller!.text, 'draft across resize');
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, 'draft across resize');
+    expect(tester.binding.focusManager.primaryFocus?.hasFocus, isTrue);
+    expect(tester.getRect(find.byIcon(Icons.send)).bottom, lessThanOrEqualTo(500));
     expect(tester.takeException(), isNull);
   });
 }
