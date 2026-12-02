@@ -1,7 +1,7 @@
 # Plan: Adaptive UI for Android Tier 3 and Resizable Windows
 
 - **ID:** 0016
-- **Status:** In Progress — Steps 1–4 complete; Step 5 awaits separate user approval
+- **Status:** In Progress — Steps 1–5 complete; manual device/window verification pending
 - **Created:** 2026-12-01
 - **Goal:** Adapt CollabTasks critical user flows to available window constraints, meet the applicable Android Tier 3
   baseline, and remain functional in resizable iPadOS windows while preserving user state.
@@ -232,6 +232,11 @@ unavailability with existing call state and RTC service.
 
 ### Step 5 — Synchronize documentation and close verification records
 
+**Implementation status:** Documentation is synchronized with the approved architecture and implementation. Focused
+Steps 1–4 tests passed in PowerShell per user report. Manual device/window, external-input, media-focus, Fold, and
+iPadOS
+checks remain unverified; widget tests are not device verification.
+
 **Documentation files**
 
 - `docs/architecture.md` — shared responsive API, constraints, breakpoints, state and inset rules.
@@ -299,14 +304,14 @@ unavailability with existing call state and RTC service.
 
 ## Recovery checkpoint
 
-- **Last completed step:** Step 4 display-feature and call resource-lifecycle changes; all three focused Flutter test
-  files passed per user report.
-- **Current step:** Step 4 is complete by its implementation and focused-test criteria. Manual device/window
-  verification remains outstanding and separate from widget tests.
-- **Next action:** Wait for the user's separate approval before starting Step 5. Step 5 documentation and verification
-  records remain unstarted.
-- **Changed or uncommitted files:** source and test paths for Steps 1–4 listed above, this plan, and
-  `docs/memory/handoff.md`.
+- **Last completed step:** Step 5 documentation sync and verification record; Steps 1–4 focused test suites passed per
+  user report.
+- **Current step:** Implementation and documentation steps are complete. Manual device/window verification remains
+  outstanding and separate from widget tests.
+- **Next action:** Perform applicable manual scenarios from the matrix and record actual window constraints and
+  outcomes. Do not mark unavailable form factors or untested configurations as verified.
+- **Changed or uncommitted files:** source and test paths for Steps 1–4 listed above; Step 5 documentation paths listed
+  above; this plan; and `docs/memory/handoff.md`.
 - **PowerShell test commands:**
 - Step 1 (passed per user report):
     - `flutter test test/core/ui/responsive/responsive_layout_builder_test.dart`
@@ -334,4 +339,5 @@ unavailability with existing call state and RTC service.
   `home_tasks_screen_test.dart`, `group_chat_screen_test.dart`, `chat_screen_test.dart`, and
   `main_screen_adaptive_test.dart`. The fixes for the first-run failures were thereby confirmed by the user's rerun.
 - **Known failures or blockers:** Flutter tests have stalled in the agent runner; the user runs them in PowerShell.
-  Fold AVD posture support and all unlisted physical form factors remain unverified.
+  Fold AVD posture support and all unlisted physical form factors remain unverified. No Plan 0016 manual device/window
+  checks have been reported as complete.

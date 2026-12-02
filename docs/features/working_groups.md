@@ -47,3 +47,19 @@
   request only after the server is ready. The screen navigates when the Bloc emits `pendingDirectChat`, and clears the
   overlay on either success or error.
 
+## Adaptive Presentation
+
+- `WorkingGroupsScreen`, `WorkingGroupDetailsScreen`, and `WorkingGroupTaskDetailsScreen` use the shared
+  `ResponsiveBreakpoints.readableContentMaxWidth` (700 dp) to center task and group content in wide windows. The 700 dp
+  value is a readable-content maximum, not a layout breakpoint.
+- Group and task dialogs use the available height and keyboard insets so fields and actions can be reached in short
+  windows. Their controllers and form state remain owned by their existing dialog widgets.
+- Keep the existing single-screen navigation and group tabs. The adaptive work does not add a simultaneous
+  list/detail pane or claim tab-switch state retention. Required Bloc state and selected group/task remain available
+  through compact/wide constraint changes.
+- **Tests:** `test/features/working_groups/ui/adaptive_group_screens_test.dart` covers group list/details/task details,
+  responsive content bounds, and tab/action reachability at compact and wide widths.
+  `test/features/working_groups/ui/group_dialogs_adaptive_test.dart` covers dialog reachability with keyboard and
+  constrained height. Both passed in PowerShell per user report. These widget results do not verify physical devices,
+  Fold/hinge behavior, or split-screen windows.
+
