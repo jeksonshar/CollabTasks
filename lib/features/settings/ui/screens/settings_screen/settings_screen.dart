@@ -1,3 +1,4 @@
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/core/utils/auth_utils.dart';
 import 'package:collab_tasks/features/auth/ui/auth_bloc/auth_bloc.dart';
 import 'package:collab_tasks/features/auth/ui/auth_bloc/auth_event.dart';
@@ -30,99 +31,112 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(localization.settings), centerTitle: false),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(localization.profile),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: DropdownButtonFormField<String>(
-                initialValue: _supportedLanguageCodes.contains(selectedCode) ? selectedCode : 'en',
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  labelText: localization.language,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ResponsiveBreakpoints.formContentMaxWidth),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: Text(localization.profile),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+                  },
                 ),
-                items: [
-                  DropdownMenuItem(value: 'en', child: Text(localization.settingsLanguageEnglish)),
-                  DropdownMenuItem(value: 'ru', child: Text(localization.settingsLanguageRussian)),
-                  DropdownMenuItem(
-                    value: 'uk',
-                    child: Text(localization.settingsLanguageUkrainian),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  context.read<LocaleCubit>().changeLocale(value);
-                },
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: DropdownButtonFormField<AppThemeMode>(
-                initialValue: themeState.themePreference.mode,
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  labelText: localization.settingsTheme,
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _supportedLanguageCodes.contains(selectedCode)
+                        ? selectedCode
+                        : 'en',
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      labelText: localization.language,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'en',
+                        child: Text(localization.settingsLanguageEnglish),
+                      ),
+                      DropdownMenuItem(
+                        value: 'ru',
+                        child: Text(localization.settingsLanguageRussian),
+                      ),
+                      DropdownMenuItem(
+                        value: 'uk',
+                        child: Text(localization.settingsLanguageUkrainian),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      context.read<LocaleCubit>().changeLocale(value);
+                    },
+                  ),
                 ),
-                items: [
-                  DropdownMenuItem(
-                    value: AppThemeMode.light,
-                    child: Text(localization.settingsThemeLight),
-                  ),
-                  DropdownMenuItem(
-                    value: AppThemeMode.dark,
-                    child: Text(localization.settingsThemeDark),
-                  ),
-                  DropdownMenuItem(
-                    value: AppThemeMode.system,
-                    child: Text(localization.settingsThemeSystem),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
-                  context.read<ThemeBloc>().add(ThemeModeChanged(ThemePreference(mode: value)));
-                },
               ),
-            ),
-          ),
-          // Biometric toggle — only shown if the device has enrolled biometrics
-          if (lockState.isBiometricAvailable) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: SwitchListTile(
-                secondary: const Icon(Icons.fingerprint),
-                title: Text(localization.biometricSettingsTitle),
-                subtitle: Text(localization.biometricSettingsSubtitle),
-                value: lockState.isBiometricEnabled,
-                onChanged: (enabled) {
-                  context.read<LockBloc>().add(LockBiometricToggled(enabled: enabled));
-                },
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: DropdownButtonFormField<AppThemeMode>(
+                    initialValue: themeState.themePreference.mode,
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      labelText: localization.settingsTheme,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: AppThemeMode.light,
+                        child: Text(localization.settingsThemeLight),
+                      ),
+                      DropdownMenuItem(
+                        value: AppThemeMode.dark,
+                        child: Text(localization.settingsThemeDark),
+                      ),
+                      DropdownMenuItem(
+                        value: AppThemeMode.system,
+                        child: Text(localization.settingsThemeSystem),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      context.read<ThemeBloc>().add(ThemeModeChanged(ThemePreference(mode: value)));
+                    },
+                  ),
+                ),
               ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => _onLogoutPressed(context, authState),
-            icon: const Icon(Icons.logout),
-            label: Text(localization.authLogOut),
+              // Biometric toggle — only shown if the device has enrolled biometrics
+              if (lockState.isBiometricAvailable) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: SwitchListTile(
+                    secondary: const Icon(Icons.fingerprint),
+                    title: Text(localization.biometricSettingsTitle),
+                    subtitle: Text(localization.biometricSettingsSubtitle),
+                    value: lockState.isBiometricEnabled,
+                    onChanged: (enabled) {
+                      context.read<LockBloc>().add(LockBiometricToggled(enabled: enabled));
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => _onLogoutPressed(context, authState),
+                icon: const Icon(Icons.logout),
+                label: Text(localization.authLogOut),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

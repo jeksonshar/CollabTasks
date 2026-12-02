@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/working_groups/domain/models/working_group.dart';
 import 'package:collab_tasks/features/working_groups/ui/blocs/working_groups/working_groups_bloc.dart';
@@ -31,19 +32,26 @@ class _WorkingGroupsView extends StatelessWidget {
     final localization = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(localization.groups_toolbarTitle), centerTitle: false),
-      body: BlocBuilder<WorkingGroupsBloc, WorkingGroupsState>(
-        builder: (context, state) {
-          return switch (state.status) {
-            WorkingGroupsStatus.loading => const Center(child: CircularProgressIndicator()),
-            WorkingGroupsStatus.error => Center(
-              child: Text(state.errorMessage ?? localization.groups_defaultErrorMessage),
-            ),
-            WorkingGroupsStatus.loaded =>
-              state.groups.isEmpty
-                  ? _EmptyGroupsRefreshable(onRefresh: () => _onRefresh(context))
-                  : _groupsListView(context, state.groups),
-          };
-        },
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+          ),
+          child: BlocBuilder<WorkingGroupsBloc, WorkingGroupsState>(
+            builder: (context, state) {
+              return switch (state.status) {
+                WorkingGroupsStatus.loading => const Center(child: CircularProgressIndicator()),
+                WorkingGroupsStatus.error => Center(
+                  child: Text(state.errorMessage ?? localization.groups_defaultErrorMessage),
+                ),
+                WorkingGroupsStatus.loaded =>
+                  state.groups.isEmpty
+                      ? _EmptyGroupsRefreshable(onRefresh: () => _onRefresh(context))
+                      : _groupsListView(context, state.groups),
+              };
+            },
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showCreateGroupDialog(context),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collab_tasks/core/enums/task_error_type.dart';
 import 'package:collab_tasks/core/notifications/chat_notification_service.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/tasks/domain/models/task.dart';
 import 'package:collab_tasks/features/tasks/domain/models/task_draft.dart';
@@ -115,43 +116,50 @@ class _HomeTasksScreenState extends State<HomeTasksScreen> {
       ],
       child: Scaffold(
         appBar: const TasksAppBar(),
-        body: BlocBuilder<TaskBloc, TaskState>(
-          builder: (context, state) {
-            if (state.status == TaskStatus.loading) {
-              return const Center(child: CircularProgressIndicator());
-            }
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+            ),
+            child: BlocBuilder<TaskBloc, TaskState>(
+              builder: (context, state) {
+                if (state.status == TaskStatus.loading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-            final tasks = state.tasks;
+                final tasks = state.tasks;
 
-            if (tasks.isEmpty) {
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      final completer = Completer<void>();
-                      context.read<TaskBloc>().add(TasksRefreshRequested(completer));
-                      await completer.future;
+                if (tasks.isEmpty) {
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      return RefreshIndicator(
+                        onRefresh: () async {
+                          final completer = Completer<void>();
+                          context.read<TaskBloc>().add(TasksRefreshRequested(completer));
+                          await completer.future;
+                        },
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                            child: Center(child: _emptyState(context)),
+                          ),
+                        ),
+                      );
                     },
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                        child: Center(child: _emptyState(context)),
-                      ),
-                    ),
                   );
-                },
-              );
-            }
-            return RefreshIndicator(
-              onRefresh: () async {
-                final completer = Completer<void>();
-                context.read<TaskBloc>().add(TasksRefreshRequested(completer));
-                await completer.future;
+                }
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    final completer = Completer<void>();
+                    context.read<TaskBloc>().add(TasksRefreshRequested(completer));
+                    await completer.future;
+                  },
+                  child: _tasksListView(tasks),
+                );
               },
-              child: _tasksListView(tasks),
-            );
-          },
+            ),
+          ),
         ),
         floatingActionButtonLocation: fabLocation,
         floatingActionButton: AddTaskFab(

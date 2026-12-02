@@ -1,3 +1,4 @@
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/core/utils/auth_utils.dart';
 import 'package:collab_tasks/features/auth/ui/auth_bloc/auth_bloc.dart';
 import 'package:collab_tasks/l10n/app_localizations.dart';
@@ -24,48 +25,51 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(localization.profile), centerTitle: false),
       body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 50,
-                backgroundColor: Colors.blue.shade200,
-                child: Icon(Icons.person, size: 50, color: Colors.blue.shade800),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                localization.userProfile,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildProfileField(localization.nameTitle, displayName),
-                      const Divider(),
-                      _buildProfileField(localization.emailTitle, email),
-                      const Divider(),
-                      _buildProfileField(localization.authProviderTitle, authProviderLabel),
-                    ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ResponsiveBreakpoints.formContentMaxWidth),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.blue.shade200,
+                  child: Icon(Icons.person, size: 50, color: Colors.blue.shade800),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  localization.userProfile,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildProfileField(localization.nameTitle, displayName),
+                        const Divider(),
+                        _buildProfileField(localization.emailTitle, email),
+                        const Divider(),
+                        _buildProfileField(localization.authProviderTitle, authProviderLabel),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 32),
-              ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(localization.profileScreenEditProfileFunctionality)),
-                  );
-                },
-                icon: const Icon(Icons.edit),
-                label: Text(localization.editProfile),
-              ),
-            ],
+                const SizedBox(height: 32),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(localization.profileScreenEditProfileFunctionality)),
+                    );
+                  },
+                  icon: const Icon(Icons.edit),
+                  label: Text(localization.editProfile),
+                ),
+              ],
+            ),
           ),
         ),
       ),

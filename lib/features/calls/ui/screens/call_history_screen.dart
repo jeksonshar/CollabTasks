@@ -1,3 +1,4 @@
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/calls/domain/models/call.dart';
 import 'package:collab_tasks/features/calls/domain/models/call_type.dart';
@@ -88,35 +89,43 @@ class CallHistoryScreen extends StatelessWidget {
         if (extentAfter != null) maybeLoadMore(extentAfter);
         return false;
       },
-      child: ListView.separated(
-        itemCount: calls.length + (hasFooter ? 1 : 0),
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
-        itemBuilder: (context, index) {
-          if (index >= calls.length) {
-            if (state.pageError != null) {
-              return Center(
-                child: TextButton.icon(
-                  onPressed: () => context.read<CallHistoryBloc>().add(const LoadMoreCallHistory()),
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l.callHistoryRetry),
-                ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+          ),
+          child: ListView.separated(
+            itemCount: calls.length + (hasFooter ? 1 : 0),
+            separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
+            itemBuilder: (context, index) {
+              if (index >= calls.length) {
+                if (state.pageError != null) {
+                  return Center(
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          context.read<CallHistoryBloc>().add(const LoadMoreCallHistory()),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l.callHistoryRetry),
+                    ),
+                  );
+                }
+                if (state.isLoadingMore) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                return const SizedBox(height: 1);
+              }
+              return _CallHistoryTile(
+                call: calls[index],
+                currentUserId: currentUserId,
+                locale: Localizations.localeOf(context).toLanguageTag(),
+                l: l,
               );
-            }
-            if (state.isLoadingMore) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            return const SizedBox(height: 1);
-          }
-          return _CallHistoryTile(
-            call: calls[index],
-            currentUserId: currentUserId,
-            locale: Localizations.localeOf(context).toLanguageTag(),
-            l: l,
-          );
-        },
+            },
+          ),
+        ),
       ),
     );
   }

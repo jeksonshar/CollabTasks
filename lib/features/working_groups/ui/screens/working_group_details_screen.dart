@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/chats/ui/screens/chat_screen.dart';
 import 'package:collab_tasks/features/chats/ui/screens/group_chat_screen.dart';
@@ -18,7 +19,14 @@ import 'package:collab_tasks/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum _GroupAction { edit, invite, groupChat, /*groupAudioCall, groupVideoCall,*/ leave, delete }
+enum _GroupAction {
+  edit,
+  invite,
+  groupChat,
+  /*groupAudioCall, groupVideoCall,*/
+  leave,
+  delete,
+}
 
 class WorkingGroupDetailsScreen extends StatefulWidget {
   const WorkingGroupDetailsScreen({super.key, required this.group});
@@ -117,7 +125,12 @@ class _WorkingGroupDetailsScreenState extends State<WorkingGroupDetailsScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(widget.group.title)),
         body: Center(
-          child: Text(state.errorMessage ?? localization.group_details_defaultErrorMessage),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+            ),
+            child: Text(state.errorMessage ?? localization.group_details_defaultErrorMessage),
+          ),
         ),
       );
     }
@@ -129,7 +142,7 @@ class _WorkingGroupDetailsScreenState extends State<WorkingGroupDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(group.title),
+            Text(group.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             if (group.description.trim().isNotEmpty)
               Text(
                 group.description,
@@ -180,41 +193,48 @@ class _WorkingGroupDetailsScreenState extends State<WorkingGroupDetailsScreen> {
       ),
       body: Stack(
         children: [
-          IndexedStack(
-            index: activeTab,
-            children: [
-              ParticipantsTab(
-                state: state,
-                isParticipant: isParticipant,
-                onRefresh: () => _handleRefresh(context),
-                // Вся бизнес-логика (getOrCreate чат + getParticipant) делегирована BLoC
-                onDirectChatTap: (participantId) {
-                  context.read<GroupDetailsBloc>().add(
-                    GroupParticipantChatOpened(
-                      groupId: group.id,
-                      participantCompositeId: participantId,
-                    ),
-                  );
-                },
-                // onAudioCallTap: (participantId) {
-                //   // TODO реализовать переход или убрать отсюда, запуск из чата
-                //   ScaffoldMessenger.of(context)
-                //     ..hideCurrentSnackBar()
-                //     ..showSnackBar(
-                //       const SnackBar(content: Text('Переход на экран персонального аудио звонка')),
-                //     );
-                // },
-                // onVideoCallTap: (participantId) {
-                //   // TODO реализовать переход или убрать отсюда, запуск из чата
-                //   ScaffoldMessenger.of(context)
-                //     ..hideCurrentSnackBar()
-                //     ..showSnackBar(
-                //       const SnackBar(content: Text('Переход на экран персонального видео звонка')),
-                //     );
-                // },
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
               ),
-              TasksTab(state: state, onRefresh: () => _handleRefresh(context)),
-            ],
+              child: IndexedStack(
+                index: activeTab,
+                children: [
+                  ParticipantsTab(
+                    state: state,
+                    isParticipant: isParticipant,
+                    onRefresh: () => _handleRefresh(context),
+                    // Вся бизнес-логика (getOrCreate чат + getParticipant) делегирована BLoC
+                    onDirectChatTap: (participantId) {
+                      context.read<GroupDetailsBloc>().add(
+                        GroupParticipantChatOpened(
+                          groupId: group.id,
+                          participantCompositeId: participantId,
+                        ),
+                      );
+                    },
+                    // onAudioCallTap: (participantId) {
+                    //   // TODO реализовать переход или убрать отсюда, запуск из чата
+                    //   ScaffoldMessenger.of(context)
+                    //     ..hideCurrentSnackBar()
+                    //     ..showSnackBar(
+                    //       const SnackBar(content: Text('Переход на экран персонального аудио звонка')),
+                    //     );
+                    // },
+                    // onVideoCallTap: (participantId) {
+                    //   // TODO реализовать переход или убрать отсюда, запуск из чата
+                    //   ScaffoldMessenger.of(context)
+                    //     ..hideCurrentSnackBar()
+                    //     ..showSnackBar(
+                    //       const SnackBar(content: Text('Переход на экран персонального видео звонка')),
+                    //     );
+                    // },
+                  ),
+                  TasksTab(state: state, onRefresh: () => _handleRefresh(context)),
+                ],
+              ),
+            ),
           ),
           if (state.isOpeningDirectChat) _buildConnectingOverlay(context, localization),
         ],

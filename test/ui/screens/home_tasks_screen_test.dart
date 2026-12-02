@@ -139,6 +139,32 @@ void main() {
     expect(find.byIcon(Icons.alarm), findsOneWidget);
   });
 
+  testWidgets('centers the task list within the readable maximum width', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final task = Task(
+      id: 'wide-task',
+      title: 'Wide task',
+      createdAt: DateTime(2026),
+      description: 'Description',
+    );
+    await tester.pumpWidget(
+      buildTestableWidget(TaskState(status: TaskStatus.success, tasks: [task])),
+    );
+
+    final listRect = tester.getRect(find.byType(ListView));
+    expect(listRect.width, 700);
+    expect(listRect.center.dx, 600);
+
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(ListView)).width, 360);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Pull to refresh triggers TasksRefreshRequested with non-empty list', (tester) async {
     final tasks = [
       Task(id: '1', title: 'Test Task 1', createdAt: DateTime.now(), description: 'Description 1'),

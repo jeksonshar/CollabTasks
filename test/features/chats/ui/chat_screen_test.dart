@@ -1,11 +1,13 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:collab_tasks/core/notifications/chat_notification_service.dart';
 import 'package:collab_tasks/di/service_locator.dart';
+import 'package:collab_tasks/features/chats/domain/models/message_entity.dart';
 import 'package:collab_tasks/features/chats/domain/models/user_status_entity.dart';
 import 'package:collab_tasks/features/chats/ui/blocs/chat_bloc.dart';
 import 'package:collab_tasks/features/chats/ui/blocs/chat_event.dart';
 import 'package:collab_tasks/features/chats/ui/blocs/chat_state.dart';
 import 'package:collab_tasks/features/chats/ui/screens/chat_screen.dart';
+import 'package:collab_tasks/features/chats/ui/screens/components/message_bubble.dart';
 import 'package:collab_tasks/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -42,6 +44,55 @@ void main() {
 
   tearDown(() async {
     await getIt.reset();
+  });
+
+  testWidgets('sizes message bubbles from the local chat column width', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const message = MessageEntity(
+      id: 'long-message',
+      senderId: 'peer',
+      senderName: 'Peer',
+      text:
+          'A long message that should wrap within a bubble whose width follows its local chat column '
+          'instead of using the full display width.',
+      createdAtMillis: 1790000000000,
+    );
+
+    Future<void> pumpColumn(double width) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                child: ListView(
+                  children: const [
+                    MessageBubble(message: message, isMe: false, isGroupChat: false),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final bubble = find.ancestor(
+      of: find.text(message.text),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is DecoratedBox && widget.decoration is BoxDecoration,
+      ),
+    );
+    await pumpColumn(400);
+    expect(tester.getSize(bubble.first).width, lessThanOrEqualTo(300));
+
+    await pumpColumn(800);
+    expect(tester.getSize(bubble.first).width, lessThanOrEqualTo(600));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('keeps chat actions accessible in compact and expanded app bars', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:collab_tasks/core/attachment_files/attachment_utils.dart';
 import 'package:collab_tasks/core/task_priority/task_priority_utils.dart';
+import 'package:collab_tasks/core/ui/responsive/responsive_breakpoints.dart';
 import 'package:collab_tasks/core/ui/small_progress_indicator.dart';
 import 'package:collab_tasks/di/service_locator.dart';
 import 'package:collab_tasks/features/tasks/domain/models/task_attachment.dart';
@@ -65,7 +66,9 @@ class WorkingGroupTaskDetailsScreen extends StatelessWidget {
                       ? Icon(Icons.task_alt, color: priorityColor)
                       : Icon(Icons.circle_outlined, color: priorityColor),
                   const SizedBox(width: 8),
-                  Flexible(child: Text(currentTask.title, overflow: TextOverflow.ellipsis)),
+                  Flexible(
+                    child: Text(currentTask.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                 ],
               ),
               centerTitle: false,
@@ -79,64 +82,78 @@ class WorkingGroupTaskDetailsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            body: Opacity(
-              opacity: state.isAssignedToOther ? 0.55 : 1,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _AssignmentPanel(assignee: currentAssignee),
-                  const SizedBox(height: 16),
-                  Text(
-                    localization.group_task_details_descriptionTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    color: Colors.grey.shade300,
-                    elevation: 1,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: TaskRichPreview(deltaJson: currentTask.description),
-                    ),
-                  ),
-                  if (currentTask.deadline != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      '${localization.group_task_details_deadlineTitle} ${DateFormat.yMMMd().add_jm().format(currentTask.deadline!)}',
-                    ),
-                  ],
-                  if (currentTask.subtasks.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      localization.group_task_details_subtasksTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    ...currentTask.subtasks.map(
-                      (subtask) => CheckboxListTile(
-                        value: subtask.isCompleted,
-                        onChanged: null,
-                        title: Text(subtask.title),
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+                ),
+                child: Opacity(
+                  opacity: state.isAssignedToOther ? 0.55 : 1,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      _AssignmentPanel(assignee: currentAssignee),
+                      const SizedBox(height: 16),
+                      Text(
+                        localization.group_task_details_descriptionTitle,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                    ),
-                  ],
-                  if (currentTask.attachments.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      localization.attachmentsTitle,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    _AttachmentsList(
-                      attachments: currentTask.attachments,
-                      localization: localization,
-                    ),
-                  ],
-                ],
+                      const SizedBox(height: 8),
+                      Card(
+                        color: Colors.grey.shade300,
+                        elevation: 1,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: TaskRichPreview(deltaJson: currentTask.description),
+                        ),
+                      ),
+                      if (currentTask.deadline != null) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          '${localization.group_task_details_deadlineTitle} ${DateFormat.yMMMd().add_jm().format(currentTask.deadline!)}',
+                        ),
+                      ],
+                      if (currentTask.subtasks.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          localization.group_task_details_subtasksTitle,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        ...currentTask.subtasks.map(
+                          (subtask) => CheckboxListTile(
+                            value: subtask.isCompleted,
+                            onChanged: null,
+                            title: Text(subtask.title),
+                          ),
+                        ),
+                      ],
+                      if (currentTask.attachments.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          localization.attachmentsTitle,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        _AttachmentsList(
+                          attachments: currentTask.attachments,
+                          localization: localization,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
-            bottomNavigationBar: Padding(
-              padding: const EdgeInsets.all(16),
-              child: _buildAssignmentButton(context, state, currentAssignee),
+            bottomNavigationBar: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: ResponsiveBreakpoints.readableContentMaxWidth,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: _buildAssignmentButton(context, state, currentAssignee),
+                ),
+              ),
             ),
           );
         },

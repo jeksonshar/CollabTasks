@@ -51,15 +51,15 @@ void main() {
   Widget buildTestableScreen(CallHistoryState state) {
     whenListen(callHistoryBloc, const Stream<CallHistoryState>.empty(), initialState: state);
 
-    return MaterialApp(
-      localizationsDelegates: const [
+    return const MaterialApp(
+      localizationsDelegates: [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const CallHistoryScreen(
+      home: CallHistoryScreen(
         title: 'History',
         currentUserId: currentUserId,
         groupId: groupId,
@@ -148,6 +148,35 @@ void main() {
     expect(find.text('Incoming video call'), findsOneWidget);
     expect(find.byType(ListTile), findsOneWidget);
     expect(find.byIcon(Icons.call_received), findsOneWidget);
+  });
+
+  testWidgets('centers call history rows within the readable maximum width', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final call = Call(
+      id: 'wide-history-call',
+      callerId: opponentId,
+      callerName: 'Peer',
+      calleeIds: const [currentUserId],
+      type: CallType.audio,
+      status: CallStatus.ended,
+      createdAt: DateTime(2026, 11, 17, 10),
+      startedAt: DateTime(2026, 11, 17, 10, 1),
+      endedAt: DateTime(2026, 11, 17, 10, 2),
+    );
+    await tester.pumpWidget(buildTestableScreen(loadedState([call])));
+
+    final listRect = tester.getRect(find.byType(ListView));
+    expect(listRect.width, 700);
+    expect(listRect.center.dx, 600);
+
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(ListView)).width, 360);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows the duration placeholder when session timestamps are missing', (tester) async {
