@@ -208,11 +208,15 @@ class _AudioCallScreenState extends State<AudioCallScreen> with WidgetsBindingOb
               previous.errorType != current.errorType) ||
           (current.status == CallsStatus.active &&
               previous.isMicrophoneMuted != current.isMicrophoneMuted),
-      listener: (context, state) {
+      listener: (context, state) async {
         _syncCallTimer(state);
 
         // Auto pop when call returns to idle or terminated
         if (state.status == CallsStatus.idle || state.status == CallsStatus.error) {
+          // Clear native auto-enter before exposing the underlying app. Android can retain
+          // the last auto-enter PiP params after the audio call has already ended.
+          await _pictureInPictureService.close();
+          if (!context.mounted) return;
           Navigator.of(context).pop();
         } else if (state.errorType != null && state.status == CallsStatus.active) {
           ScaffoldMessenger.of(context)

@@ -52,6 +52,11 @@
 - **Next action:** Retry `MediaQuery.displayFeatures` inspection, or document the DevTools limitation and leave hinge
   avoidance unverified. Then close the available-device matrix. Keep physical Fold/tablet,
   tri-fold, trackpad/stylus, and iPadOS checks marked not verified.
+- **New user-reported issue and code change:** Audio PiP could auto-enter after an in-app audio call had ended. In
+  `MainActivity.kt`, call teardown now clears the native prepared PiP configuration and disables system auto-enter on
+  Android 12+. `docs/features/calls.md` records the regression scenario. Manual validation remains pending: enter PiP
+  during an active audio call, return and end it in-app, then minimize again and verify PiP does not reappear. Tests
+  and builds were not run by the agent.
 - **Step 3 user-run Flutter tests:** `flutter test test/features/auth/ui/auth_screen_adaptive_test.dart`,
   `flutter test test/features/tasks/ui/task_dialog_adaptive_test.dart`,
   `flutter test test/features/working_groups/ui/group_dialogs_adaptive_test.dart`,

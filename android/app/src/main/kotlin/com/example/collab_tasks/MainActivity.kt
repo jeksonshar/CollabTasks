@@ -131,7 +131,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                 }
 
                 "stopCallBackgroundService" -> {
-                    audioPictureInPicturePrepared = false
+                    clearCallPictureInPictureConfiguration()
                     stopService(Intent(this, CallBackgroundService::class.java))
                     result.success(null)
                 }
@@ -158,8 +158,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                 "dismissCallPictureInPicture" -> {
                     val shouldFinish = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                             isInPictureInPictureMode
-                    callPictureInPictureParams = null
-                    audioPictureInPicturePrepared = false
+                    clearCallPictureInPictureConfiguration()
                     result.success(null)
                     if (shouldFinish) {
                         window.decorView.post {
@@ -325,6 +324,23 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
             builder.setAutoEnterEnabled(autoEnterEnabled)
         }
         return builder.build()
+    }
+
+    private fun clearCallPictureInPictureConfiguration() {
+        audioPictureInPicturePrepared = false
+        callPictureInPictureParams = null
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val builder = PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(10, 16))
+                .setActions(emptyList())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setAutoEnterEnabled(false)
+            }
+            super.setPictureInPictureParams(builder.build())
+        }
+
+        callPictureInPictureConfigured = false
     }
 
     override fun onPictureInPictureModeChanged(

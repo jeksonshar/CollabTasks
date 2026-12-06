@@ -203,6 +203,10 @@
   video capture was released/restored and camera/microphone choices were retained. Microphone capture release itself
   was not reported. Fold AVD DevTools evaluation of `displayFeatures` failed, so device hinge bounds remain unverified.
   A detached Flutter view alone does not end the call.
+- **Audio PiP teardown:** When an audio call ends, the Android host now clears its prepared PiP state and sends updated
+  parameters with auto-enter disabled on Android 12+, preventing a later app minimize from entering PiP for an ended
+  call. The manual regression check is: minimize during an active audio call (PiP should enter), return and end the call
+  in-app, then minimize the app again (PiP should not enter). This device check remains pending.
 - **Compact Call Surface:** The shared `CallPictureInPicture` widget renders participant/video content only on Android
   and iOS; it has no `showControls` option or app-defined action callbacks. Android displays native controls after the
   user taps the PiP window. The built-in expand control restores the existing call screen; native microphone and direct-
