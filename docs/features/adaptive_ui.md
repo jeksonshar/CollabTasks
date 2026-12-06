@@ -49,10 +49,13 @@
   selected destination, active call/task/chat, text, focus, keyboard state, controllers, and meaningful scroll position
   across rotation, fold/unfold, and resize. Do not claim tab-switch retention; it is out of scope.
 - **External input:** Affected visible controls and text fields are intended to work with keyboard and basic mouse
-  input; standard Flutter controls retain basic stylus interaction. Physical-input verification is still pending.
+  input; standard Flutter controls retain basic stylus interaction. Bluetooth keyboard and mouse checks are
+  user-reported
+  as passed on Pixel 9a; trackpad and stylus remain unverified/unavailable.
 - **Call resources:** The current lifecycle path yields video capture on `inactive` or `paused`, then restores it on
   `resumed` unless the user manually disabled the camera. Microphone mute state is preserved and the lifecycle path
-  does not currently toggle microphone capture. Focus/resource behavior requires real-device verification.
+  does not currently toggle microphone capture. On physical Pixel 9a, the user reports live-call continuity through
+  focus loss/return and video capture release/restore; microphone capture release itself was not reported.
 - **Platform boundary:** No platform-specific adaptive dependency was introduced. A native callback requires evidence
   that existing Flutter lifecycle and RTC signals cannot identify actual resource loss/regain and a separately scoped
   change.
@@ -70,21 +73,72 @@
 
 - **User-reported status:** Focused tests for Steps 1–4 listed above passed in PowerShell. The agent did not run tests,
   builds, or code generation.
-- **Manual status:** No Plan 0016 adaptive device/window checks are recorded as completed. Emulator widget tests do not
-  establish physical hinge, camera, tablet, Fold, multi-window, or iPadOS behavior.
+- **Manual status:** User-reported Step 1 navigation/action, Step 2 content/readability, and Step 3 form/input checks
+  are recorded below.
+  Step 4 Fold AVD and physical call-focus results are also recorded; display-feature bounds remain unverified because
+  DevTools expression evaluation failed. Emulator widget tests do not establish physical hinge, tablet, Fold, or iPadOS
+  behavior.
 - `AudioCallScreen` consumes the shared display-feature helper but has no screen-specific adaptive widget test in this
   plan; its helper behavior is covered by `display_feature_layout_test.dart`.
 
 ### Manual Verification Record
 
-| Scenario                                   | Proposed profile                                                        | Status                                          |
-|:-------------------------------------------|:------------------------------------------------------------------------|:------------------------------------------------|
-| Compact/wide breakpoints and orientations  | Custom 360dp; Pixel 10 Pro with actual window width recorded            | Not verified manually                           |
-| Split-screen and virtual display resize    | Pixel 10 Pro; Pixel Tablet AVD, recording actual app-window constraints | Not verified manually                           |
-| Folded/unfolded layout and state retention | Pixel 10 Pro Fold AVD after confirming the AVD exposes both states      | Not verified; AVD configuration must be checked |
-| Physical camera/microphone focus handoff   | Google Pixel 9a with a live call and another app taking focus           | Not verified manually                           |
-| Keyboard/mouse and keyboard switching      | Pixel 9a with available Bluetooth keyboard and mouse                    | Not verified manually                           |
-| iPadOS changing windows                    | No iPad is listed in the available device inventory                     | Not verified; no iPad available                 |
+| Scenario                                   | Proposed profile                                                        | Status                                                                                                                                                                           |
+|:-------------------------------------------|:------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Compact/wide breakpoints and orientations  | Custom 360dp; Pixel 10 Pro with actual window width recorded            | Step 1 thresholds and screens reported verified; Step 2 listed screens reported verified in both orientations on Custom 360dp, Pixel 10 Pro, Pixel Tablet, and physical Pixel 9a |
+| Split-screen and virtual display resize    | Pixel 10 Pro; Pixel Tablet AVD, recording actual app-window constraints | Pixel 10 Pro split-screen behavior and virtual-display boundary cases reported verified; full and split-screen `Size` values recorded below                                      |
+| Folded/unfolded layout and state retention | Pixel 10 Pro Fold AVD                                                   | Fold and Unfold in portrait/landscape reported passed; screen/text/scroll continuity checked. `MediaQuery.displayFeatures` failed, so hinge bounds remain unverified             |
+| Physical camera/microphone focus handoff   | Google Pixel 9a with active audio and video calls                       | User reports call continuity on focus loss/return, video camera release/restore, and retained camera/microphone choices                                                          |
+| Keyboard/mouse and keyboard switching      | Pixel 9a with available Bluetooth keyboard and mouse                    | Bluetooth keyboard switching and mouse click/selection/scroll reported verified; trackpad/stylus unavailable and not verified                                                    |
+| iPadOS changing windows                    | No iPad is listed in the available device inventory                     | Not verified; no iPad available                                                                                                                                                  |
+
+**Step 1 user-reported details (2026-12-06):** Tasks, Groups, and Settings were accessible on Custom 360dp
+(`Size(360.0, 776.0)`), Pixel 10 Pro (`Size(426.7, 952.0)`), Pixel 10 Pro Fold (`Size(443.1, 969.8)` folded and
+`Size(851.7, 882.9)` unfolded), Pixel Tablet (`Size(1280.0, 800.0)`), Medium Phone (`Size(411.4, 866.3)`), and
+physical Pixel 9a (no `Size` value reported). On Pixel 10 Pro, the user reported compact actions at 319 dp and direct
+actions at 320/321 dp; bottom navigation at 479 dp and NavigationRail at 480/481 dp. The selected screen remained
+selected across the navigation width change, the selected group remained across 480 dp in both directions, and a
+chat draft remained after resizing. On Pixel 10 Pro, the user also reports that split-screen narrowing exposed compact
+actions and bottom navigation, while wider windows exposed direct actions and then NavigationRail; orientation changes
+also switched between bottom navigation and rail. Tasks, Groups, and Settings remained accessible in both orientations.
+Full-window and split-screen `MediaQuery.sizeOf(context)` values were subsequently supplied for Pixel 10 Pro and are
+recorded in Plan 0016. In this implementation the `MainScreen` `ResponsiveLayoutBuilder` wraps the screen-level
+`Scaffold`, so those values represent the relevant available bounds for its navigation breakpoint. Nested component
+builders, such as AppBar action layout, can receive narrower local constraints; their numeric values were not
+separately logged, though action behavior was reported checked. Fold display-feature bounds were not included. Pixel
+Tablet and Fold results are emulator-only.
+
+**Step 2 user-reported details (2026-12-06):** The narrow Custom 360dp profile was reported to pass the listed screen
+checks in portrait and landscape; the wide-content width check was not applicable there. On the Pixel Tablet AVD and
+Pixel 10 Pro emulator, the user reports approximately 420 dp maximum form width and 700 dp maximum readable/editor
+width, with task, group, and call-history rows remaining readable. The same approximate width limits were reported on
+physical Pixel 9a in landscape. Pixel 10 Pro screen checks passed in both orientations. Chat bubbles stayed within the
+local chat column on all reported Step 2 profiles. Lists remained in a meaningful, scrollable position after the
+reported window-size changes. Exact per-screen sizes and resize-mode values were not included. The Medium Phone and
+Fold AVD were not reported as Step 2 test profiles.
+
+**Step 3 user-reported details (2026-12-06):** The login form, Add/Edit Task dialog, and create/edit/invite group
+dialogs were checked on Pixel 10 Pro, Custom 360dp, and physical Pixel 9a in portrait and landscape, using ordinary
+and short-window or split-screen modes. With the software keyboard open, fields stayed visible or reachable by
+scrolling, actions remained clear of keyboard/system panels, and dialogs stayed within the window. Test text and
+scroll position were reported preserved after scrolling and rotation. On Pixel 9a, Bluetooth keyboard connect/disconnect
+switched between hardware and software input without restart while preserving text/focus; Bluetooth mouse clicks,
+selection, and scrolling worked. Exact per-case sizes were not supplied. Trackpad and stylus were unavailable and remain
+not verified.
+
+**Step 4 user-reported details (2026-12-07):** On the Pixel 10 Pro Fold AVD, Fold → Unfold → Fold was checked.
+Tasks, Chat, Groups, forms, and task details were reported accessible in both states; entered text, selected screen,
+and scroll position reportedly survived the transition. Fold and Unfold in both portrait and landscape orientations
+were also reported checked and passed. Calls were checked in Unfold at `Size(851.7, 882.9)` with
+`constraints.maxWidth=851.6923076923077` and `constraints.maxHeight=882.8717948717949`, and in Fold at
+`Size(443.1, 969.8)` with `constraints.maxWidth=443.0769230769231` and
+`constraints.maxHeight=969.8461538461538`; controls were reported accessible in both. DevTools evaluation of
+`MediaQuery.displayFeatures` failed with “Expression compilation error” in both postures; no type, state, or bounds
+were obtained. This does not establish that the list was empty, so hinge avoidance by reported bounds remains
+unverified. On physical
+Google Pixel 9a, real audio and video calls reportedly continued when switching to another app and returning; the UI
+stayed current, video capture was released/restored, and camera/microphone choices were retained. Microphone resource
+release itself was not reported. No physical Fold or hinge verification is implied.
 
 Previously user-confirmed PiP scenarios on Android 9–10, 11, 14, and 17 remain regression evidence only; they do not
 verify adaptive windows, tablets, Fold postures, or multi-window.

@@ -199,7 +199,9 @@
   The call screens forward lifecycle changes to the Bloc while preserving PiP's existing entry behavior. For an active
   video call, `inactive`/`paused` yields camera capture; `resumed` restores it unless the user manually disabled the
   camera. The microphone mute choice is retained and this lifecycle path does not currently toggle microphone capture.
-  Actual camera/microphone resource behavior when another app takes focus remains a real-device verification item.
+  On physical Pixel 9a, the user reports real audio/video calls continued when another app took focus and after return;
+  video capture was released/restored and camera/microphone choices were retained. Microphone capture release itself
+  was not reported. Fold AVD DevTools evaluation of `displayFeatures` failed, so device hinge bounds remain unverified.
   A detached Flutter view alone does not end the call.
 - **Compact Call Surface:** The shared `CallPictureInPicture` widget renders participant/video content only on Android
   and iOS; it has no `showControls` option or app-defined action callbacks. Android displays native controls after the
