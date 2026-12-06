@@ -72,3 +72,5 @@ skills-lock.json
 
 # Firebase Functions secrets
 functions/.env.*
+# Widget Preview related
+.widget_preview/
