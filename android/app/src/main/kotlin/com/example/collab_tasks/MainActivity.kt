@@ -18,10 +18,7 @@ import io.agora.agora_rtc_ng.AgoraPIPFlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import java.util.*
 
 class MainActivity : AgoraPIPFlutterFragmentActivity() {
@@ -58,14 +55,12 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
         ).setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 callPictureInPictureEventSink = events
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    events.success(
-                        mapOf(
-                            "type" to "modeChanged",
-                            "isInPictureInPicture" to isInPictureInPictureMode,
-                        ),
-                    )
-                }
+                events.success(
+                    mapOf(
+                        "type" to "modeChanged",
+                        "isInPictureInPicture" to isInPictureInPictureMode,
+                    ),
+                )
             }
 
             override fun onCancel(arguments: Any?) {
@@ -78,9 +73,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isInPictureInPictureMode" -> {
-                    result.success(
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode,
-                    )
+                    result.success(isInPictureInPictureMode)
                 }
 
                 "configureCallActions" -> {
@@ -101,21 +94,17 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                 }
 // for video calls prepare PiP execute by Agora (AgoraPipController), for audio calls Agora PiP-controller doesn't use
                 "prepareAudioPictureInPicture" -> {
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    try {
+                        callPictureInPictureAutoEnterEnabled = true
+                        val parameters = buildAudioPictureInPictureParams(autoEnterEnabled = true)
+                        callPictureInPictureParams = parameters
+                        audioPictureInPicturePrepared = true
+                        setPictureInPictureParams(parameters)
+                        result.success(true)
+                    } catch (error: IllegalArgumentException) {
+                        audioPictureInPicturePrepared = false
+                        Log.e(TAG_CALL_PIP, "Failed to prepare audio PiP parameters", error)
                         result.success(false)
-                    } else {
-                        try {
-                            callPictureInPictureAutoEnterEnabled = true
-                            val parameters = buildAudioPictureInPictureParams(autoEnterEnabled = true)
-                            callPictureInPictureParams = parameters
-                            audioPictureInPicturePrepared = true
-                            setPictureInPictureParams(parameters)
-                            result.success(true)
-                        } catch (error: IllegalArgumentException) {
-                            audioPictureInPicturePrepared = false
-                            Log.e(TAG_CALL_PIP, "Failed to prepare audio PiP parameters", error)
-                            result.success(false)
-                        }
                     }
                 }
 
@@ -135,11 +124,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                         )
                     }
                     try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            ContextCompat.startForegroundService(this, serviceIntent)
-                        } else {
-                            startService(serviceIntent)
-                        }
+                        ContextCompat.startForegroundService(this, serviceIntent)
                         result.success(true)
                     } catch (error: Exception) {
                         result.error("call_background_service_start_failed", error.message, null)
@@ -153,27 +138,22 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                 }
 
                 "enterAudioPictureInPicture" -> {
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                        result.success(false)
-                    } else {
-                        try {
-                            if (isInPictureInPictureMode) {
-                                result.success(true)
-                                return@setMethodCallHandler
-                            }
-                            val parameters = buildAudioPictureInPictureParams()
-                            callPictureInPictureParams = parameters
-                            result.success(enterPictureInPictureMode(parameters))
-                        } catch (_: IllegalArgumentException) {
-                            Log.w(TAG_CALL_PIP, "Android rejected audio PiP entry")
-                            result.success(false)
+                    try {
+                        if (isInPictureInPictureMode) {
+                            result.success(true)
+                            return@setMethodCallHandler
                         }
+                        val parameters = buildAudioPictureInPictureParams()
+                        callPictureInPictureParams = parameters
+                        result.success(enterPictureInPictureMode(parameters))
+                    } catch (_: IllegalArgumentException) {
+                        Log.w(TAG_CALL_PIP, "Android rejected audio PiP entry")
+                        result.success(false)
                     }
                 }
 
                 "dismissCallPictureInPicture" -> {
-                    val shouldFinish = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                            isInPictureInPictureMode
+                    val shouldFinish = isInPictureInPictureMode
                     clearCallPictureInPictureConfiguration()
                     result.success(null)
                     if (shouldFinish) {
@@ -230,6 +210,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                             GroupsHomeWidgetCache.updateLocale(applicationContext, supportedLanguage)
                             withContext(Dispatchers.Main) { result.success(null) }
                         } catch (error: Exception) {
+                            if (error is CancellationException) throw error
                             withContext(Dispatchers.Main) {
                                 result.error("widget_locale_update_failed", error.message, null)
                             }
@@ -305,7 +286,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
     }
 
     override fun setPictureInPictureParams(params: PictureInPictureParams) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !callPictureInPictureConfigured) {
+        if (!callPictureInPictureConfigured) {
             super.setPictureInPictureParams(params)
             return
         }
@@ -349,15 +330,13 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
         callPictureInPictureAutoEnterEnabled = false
         callPictureInPictureParams = null
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val builder = PictureInPictureParams.Builder()
-                .setAspectRatio(Rational(10, 16))
-                .setActions(emptyList())
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                builder.setAutoEnterEnabled(false)
-            }
-            super.setPictureInPictureParams(builder.build())
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(10, 16))
+            .setActions(emptyList())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(false)
         }
+        super.setPictureInPictureParams(builder.build())
 
         callPictureInPictureConfigured = false
     }
@@ -377,8 +356,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ||
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ||
             !audioPictureInPicturePrepared ||
             isInPictureInPictureMode
         ) return
