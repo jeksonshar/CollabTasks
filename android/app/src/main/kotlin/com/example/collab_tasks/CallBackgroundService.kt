@@ -1,7 +1,6 @@
 package com.example.collab_tasks
 
 import android.app.*
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -14,7 +13,7 @@ class CallBackgroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
         callWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "$packageName:CallBackgroundService",
@@ -42,8 +41,24 @@ class CallBackgroundService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Removing the app task ends the call session. The Flutter activity is
+        // already detached, so Dart cannot reliably release the Agora engine.
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+
+        callWakeLock?.let { wakeLock ->
+            if (wakeLock.isHeld) wakeLock.release()
+        }
+        callWakeLock = null
+
+        // A stopped service does not guarantee immediate process death. End
+        // this call-only process so native RTC capture cannot outlive the task.
+        android.os.Process.killProcess(android.os.Process.myPid())
+    }
+
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             ongoingCallText(),
