@@ -154,10 +154,11 @@
   Android audio calls prepare native PiP parameters while the call is active. Android 12+ uses system auto-enter;
   Android 8–11 enter from `MainActivity.onUserLeaveHint`. The Flutter lifecycle-triggered entry remains an idempotent
   fallback if the system entry has not happened yet.
-  When refreshing call actions, Android 13+ copies the supplied PiP parameters. Android 8–12 rebuild them with the
-  configured `10:16` call ratio because the framework getters and copy constructor used to inspect/copy those parameters
-  are unavailable on those older API levels. The older-version fallback cannot retain the source-rectangle transition
-  hint. Native microphone and end/leave actions are applied on both paths.
+  When refreshing call actions, Android 13+ copies the supplied PiP parameters and reads their auto-enter setting.
+  Android 12/12L rebuilds the parameters with the configured `10:16` ratio and the auto-enter value supplied by the PiP
+  service, because the `isAutoEnterEnabled` getter and copy constructor require API 33. Android 8–11 rebuild parameters
+  without auto-enter and use `MainActivity.onUserLeaveHint`. Older-version fallback cannot retain the source-rectangle
+  transition hint. Native microphone and end/leave actions are applied on all paths.
   iOS video uses Agora PiP and returns to the app through the system PiP interaction; iOS does not expose app-defined
   PiP mute/end controls. iOS audio-only PiP is unsupported. iOS background audio mode is enabled so audio can continue
   while the app
@@ -196,9 +197,13 @@
   features and makes no device-model or unreported-posture assumptions. Video remains a full-window media surface;
   headers and controls are anchored into a reported sub-screen. `SafeArea` continues to account for system insets.
 - **Call state during focus and resize:** Responsive rebuilds do not replace `CallsBloc` or terminate the active call.
-  The call screens forward lifecycle changes to the Bloc while preserving PiP's existing entry behavior. For an active
-  video call, `inactive`/`paused` yields camera capture; `resumed` restores it unless the user manually disabled the
-  camera. The microphone mute choice is retained and this lifecycle path does not currently toggle microphone capture.
+  For video calls, the call screens ignore the transient `inactive` state because Android emits it while transitioning
+  into PiP. For `hidden`/`paused`, they attempt PiP and check Android's actual Activity PiP state in addition to the
+  Agora transition result. If PiP is active, they keep the Agora video module and local camera publication running;
+  otherwise the Bloc yields camera capture, and `resumed` restores it unless the user manually disabled the camera.
+  The microphone mute choice is retained and this lifecycle path does not currently toggle microphone capture. An
+  `inactive`-only focus change in a still-visible split-screen window no longer yields camera capture and needs separate
+  device review.
   On physical Pixel 9a, the user reports real audio/video calls continued when another app took focus and after return;
   video capture was released/restored and camera/microphone choices were retained. Microphone capture release itself
   was not reported. Fold AVD DevTools evaluation of `displayFeatures` failed, so device hinge bounds remain unverified.
@@ -207,6 +212,11 @@
   parameters with auto-enter disabled on Android 12+, preventing a later app minimize from entering PiP for an ended
   call. The manual regression check is: minimize during an active audio call (PiP should enter), return and end the call
   in-app, then minimize the app again (PiP should not enter). This device check remains pending.
+- **Video PiP lifecycle:** A user reported that entering PiP disabled local camera publication and left the PiP view
+  blank. Deferring `inactive` did not resolve the issue. Direct and group video-call screens now ignore `inactive` and
+  rely on `hidden`/`paused` plus Android's actual PiP state to distinguish PiP entry from backgrounding. Verify on
+  device that both the remote video in PiP and the local camera stream to the other participant continue, while ordinary
+  app backgrounding still yields camera capture. An `inactive`-only split-screen focus change needs separate review.
 - **Compact Call Surface:** The shared `CallPictureInPicture` widget renders participant/video content only on Android
   and iOS; it has no `showControls` option or app-defined action callbacks. Android displays native controls after the
   user taps the PiP window. The built-in expand control restores the existing call screen; native microphone and direct-

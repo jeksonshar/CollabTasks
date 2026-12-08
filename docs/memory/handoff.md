@@ -57,6 +57,13 @@
   Android 12+. `docs/features/calls.md` records the regression scenario. Manual validation remains pending: enter PiP
   during an active audio call, return and end it in-app, then minimize again and verify PiP does not reappear. Tests
   and builds were not run by the agent.
+- **Video PiP regression and change:** The user reports the PiP window was blank and the remote caller saw the local
+  camera stop with a “Camera off” status. `inactive` was forwarded immediately to `CallsBloc`, which disables Agora's
+  video module while the platform is entering PiP. Deferring `inactive` and checking native PiP state did not resolve
+  the report. Direct and group video-call screens now ignore the transient `inactive` state and use `hidden`/`paused`
+  plus the Android Activity's actual PiP mode to distinguish PiP from backgrounding. Manual validation is pending for
+  PiP video in both directions and ordinary app backgrounding; inactive-only split-screen focus behavior also needs
+  review.
 - **Step 3 user-run Flutter tests:** `flutter test test/features/auth/ui/auth_screen_adaptive_test.dart`,
   `flutter test test/features/tasks/ui/task_dialog_adaptive_test.dart`,
   `flutter test test/features/working_groups/ui/group_dialogs_adaptive_test.dart`,

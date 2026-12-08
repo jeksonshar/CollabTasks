@@ -156,6 +156,9 @@ class CallPictureInPictureService {
     try {
       if (!await controller.pipIsSupported()) return false;
       _autoEnterSupported = await controller.pipIsAutoEnterSupported();
+      if (_platform == TargetPlatform.android) {
+        await _setNativeAutoEnterEnabled(_autoEnterSupported);
+      }
       final options = _buildOptions(configuration, session);
       final configured = await controller.pipSetup(options);
       if (configured) {
@@ -197,6 +200,17 @@ class CallPictureInPictureService {
     }
   }
 
+  Future<bool> isInPictureInPictureMode() async {
+    if (_platform != TargetPlatform.android) return false;
+    try {
+      return await _methods.invokeMethod<bool>('isInPictureInPictureMode') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   Future<void> _updateNativeMicrophoneState(bool isMuted) async {
     try {
       await _methods.invokeMethod<void>('updateCallMicrophoneState', {
@@ -206,6 +220,18 @@ class CallPictureInPictureService {
       // The initial action state remains available if this bridge is absent.
     } on PlatformException {
       // A PiP action refresh must not interrupt the active call.
+    }
+  }
+
+  Future<void> _setNativeAutoEnterEnabled(bool enabled) async {
+    try {
+      await _methods.invokeMethod<void>('setCallPictureInPictureAutoEnterEnabled', {
+        'enabled': enabled,
+      });
+    } on MissingPluginException {
+      // The Android host may not expose auto-enter state on older integrations.
+    } on PlatformException {
+      // PiP setup can continue; the Agora controller still owns its PiP options.
     }
   }
 

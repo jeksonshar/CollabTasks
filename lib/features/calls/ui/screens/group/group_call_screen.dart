@@ -58,10 +58,7 @@ class _GroupCallScreenState extends State<GroupCallScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.inactive) {
-      context.read<CallsBloc>().add(AppLifecycleChanged(lifecycleState));
-      return;
-    }
+    if (lifecycleState == AppLifecycleState.inactive) return;
     if (lifecycleState == AppLifecycleState.resumed) {
       _pictureInPictureEntryRequested = false;
       _pictureInPictureEntry = null;
@@ -90,8 +87,10 @@ class _GroupCallScreenState extends State<GroupCallScreen> with WidgetsBindingOb
       );
     }
     final entered = await _pictureInPictureEntry;
+    final isNativePiP =
+        entered == true || await _pictureInPictureService.isInPictureInPictureMode();
     if (!mounted) return;
-    if (entered == true) {
+    if (isNativePiP || _isInPictureInPicture) {
       if (!_isInPictureInPicture) setState(() => _isInPictureInPicture = true);
     } else {
       bloc.add(AppLifecycleChanged(lifecycleState));

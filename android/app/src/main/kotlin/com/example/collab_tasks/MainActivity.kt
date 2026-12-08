@@ -31,6 +31,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
     private var groupsWidgetChannel: MethodChannel? = null
     private var callPictureInPictureEventSink: EventChannel.EventSink? = null
     private var callPictureInPictureConfigured = false
+    private var callPictureInPictureAutoEnterEnabled = false
     private var isGroupPictureInPictureCall = false
     private var isCallMicrophoneMuted = false
     private var audioPictureInPicturePrepared = false
@@ -76,12 +77,26 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
             CALL_PICTURE_IN_PICTURE_CHANNEL,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "isInPictureInPictureMode" -> {
+                    result.success(
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isInPictureInPictureMode,
+                    )
+                }
+
                 "configureCallActions" -> {
                     val arguments = call.arguments as? Map<*, *>
                     isGroupPictureInPictureCall = arguments?.get("isGroup") as? Boolean == true
                     isCallMicrophoneMuted = arguments?.get("isMicrophoneMuted") as? Boolean == true
                     audioPictureInPicturePrepared = false
+                    callPictureInPictureAutoEnterEnabled = false
                     callPictureInPictureConfigured = true
+                    result.success(true)
+                }
+
+                "setCallPictureInPictureAutoEnterEnabled" -> {
+                    val arguments = call.arguments as? Map<*, *>
+                    callPictureInPictureAutoEnterEnabled =
+                        arguments?.get("enabled") as? Boolean == true
                     result.success(true)
                 }
 // for video calls prepare PiP execute by Agora (AgoraPipController), for audio calls Agora PiP-controller doesn't use
@@ -90,6 +105,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
                         result.success(false)
                     } else {
                         try {
+                            callPictureInPictureAutoEnterEnabled = true
                             val parameters = buildAudioPictureInPictureParams(autoEnterEnabled = true)
                             callPictureInPictureParams = parameters
                             audioPictureInPicturePrepared = true
@@ -307,8 +323,10 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
         } else {
             PictureInPictureParams.Builder().setAspectRatio(Rational(10, 16))
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             builder.setAutoEnterEnabled(params.isAutoEnterEnabled)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(callPictureInPictureAutoEnterEnabled)
         }
         builder.setActions(pictureInPictureActions())
         super.setPictureInPictureParams(builder.build())
@@ -328,6 +346,7 @@ class MainActivity : AgoraPIPFlutterFragmentActivity() {
 
     private fun clearCallPictureInPictureConfiguration() {
         audioPictureInPicturePrepared = false
+        callPictureInPictureAutoEnterEnabled = false
         callPictureInPictureParams = null
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
