@@ -3,13 +3,21 @@ package com.example.collab_tasks
 import android.app.*
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Build
-import android.os.IBinder
-import android.os.PowerManager
+import android.os.*
 import androidx.core.app.NotificationCompat
 
 class CallBackgroundService : Service() {
     private var callWakeLock: PowerManager.WakeLock? = null
+    private val wakeLockHandler = Handler(Looper.getMainLooper())
+    private var callIsActive = false
+    private val wakeLockRenewal = object : Runnable {
+        override fun run() {
+            if (!callIsActive) return
+            val wakeLock = callWakeLock ?: return
+            wakeLock.acquire(WAKE_LOCK_TIMEOUT_MILLIS)
+            wakeLockHandler.postDelayed(this, WAKE_LOCK_RENEW_INTERVAL_MILLIS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -17,10 +25,7 @@ class CallBackgroundService : Service() {
         callWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "$packageName:CallBackgroundService",
-        )?.apply {
-            setReferenceCounted(false)
-            acquire()
-        }
+        )?.apply { setReferenceCounted(false) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -38,24 +43,38 @@ class CallBackgroundService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        startCallWakeLock()
         return START_NOT_STICKY
+    }
+
+    private fun startCallWakeLock() {
+        val wakeLock = callWakeLock ?: return
+        callIsActive = true
+        wakeLockHandler.removeCallbacks(wakeLockRenewal)
+        wakeLock.acquire(WAKE_LOCK_TIMEOUT_MILLIS)
+        wakeLockHandler.postDelayed(wakeLockRenewal, WAKE_LOCK_RENEW_INTERVAL_MILLIS)
+    }
+
+    private fun releaseCallWakeLock() {
+        callIsActive = false
+        wakeLockHandler.removeCallbacks(wakeLockRenewal)
+        callWakeLock?.let { wakeLock ->
+            if (wakeLock.isHeld) wakeLock.release()
+        }
+        callWakeLock = null
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // Removing the app task ends the call session. The Flutter activity is
         // already detached, so Dart cannot reliably release the Agora engine.
         stopForeground(STOP_FOREGROUND_REMOVE)
+        releaseCallWakeLock()
         stopSelf()
         super.onTaskRemoved(rootIntent)
 
-        callWakeLock?.let { wakeLock ->
-            if (wakeLock.isHeld) wakeLock.release()
-        }
-        callWakeLock = null
-
         // A stopped service does not guarantee immediate process death. End
         // this call-only process so native RTC capture cannot outlive the task.
-        android.os.Process.killProcess(android.os.Process.myPid())
+        Process.killProcess(Process.myPid())
     }
 
     private fun createNotificationChannel() {
@@ -95,10 +114,7 @@ class CallBackgroundService : Service() {
     }
 
     override fun onDestroy() {
-        callWakeLock?.let { wakeLock ->
-            if (wakeLock.isHeld) wakeLock.release()
-        }
-        callWakeLock = null
+        releaseCallWakeLock()
         super.onDestroy()
     }
 
@@ -108,5 +124,7 @@ class CallBackgroundService : Service() {
         const val EXTRA_DISPLAY_NAME = "com.example.collab_tasks.extra.CALL_DISPLAY_NAME"
         private const val CHANNEL_ID = "active_call_service"
         private const val NOTIFICATION_ID = 9417
+        private const val WAKE_LOCK_TIMEOUT_MILLIS = 10 * 60 * 1000L
+        private const val WAKE_LOCK_RENEW_INTERVAL_MILLIS = 5 * 60 * 1000L
     }
 }

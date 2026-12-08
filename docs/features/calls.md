@@ -164,7 +164,8 @@
   while the app
   is backgrounded. Preparing PiP for any active Android RTC call starts the app-owned ongoing-call foreground service,
   independent of whether CallKit started its own service. It holds a partial CPU wake lock so the existing 15-second
-  client heartbeat continues during PiP; call-service teardown stops the service and releases the lock. Removing the
+  client heartbeat continues during screen calls and PiP. The lock has a 10-minute safety timeout, renewed every five
+  minutes while the call service remains active; service teardown cancels renewal and releases it. Removing the
   app task from Recents also removes the foreground notification, releases the wake lock, and terminates the call-only
   process so native RTC capture cannot outlive the detached Flutter Activity. Server reconciliation still treats a
   heartbeat older than 30 seconds as stale. Process death or network loss can stop heartbeats and still trigger the
